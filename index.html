@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ReadTrack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231240e0%22/%3E%3Cpath d=%22M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2236%22 cy=%2232%22 r=%229%22 fill=%22%231240e0%22/%3E%3C/svg%3E">
+<meta name="description" content="Eye-tracked reading check: tracks your eyes with the phone's front camera while you read, then reports reading speed, comprehension and eye-movement patterns.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#0c0f1a;--mute:#566079;--zone:#eef2ff;--line:#d4dbf2;--blue:#1240e0;--strip:#1240e0;--red:#c8243a;--amber:#9a5a00;--fs:21px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e8ecfa;--mute:#9aa3bf;--zone:#131a33;--line:#28304f;--blue:#6b88ff;--strip:#1a3bc4;--red:#ff6b7b;--amber:#ffb547;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
+.screen{display:none;padding-bottom:calc(40px + env(safe-area-inset-bottom))}.screen.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row .btn{flex:1 1 140px}
+.fine{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<style>
+.strip{background:var(--strip);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 22px}
+.strip h1{font-size:clamp(34px,9vw,50px);letter-spacing:-.02em}
+.strip p{margin:8px 0 0;max-width:34em;opacity:.92}
+.hero{background:var(--zone);margin:0;padding:18px 0 6px}
+.hero svg{display:block;width:100%;height:auto;max-height:230px}
+.hero figcaption{font-size:13px;color:var(--mute);padding:4px 0 8px}
+.sec{margin-top:26px}.sec>h2{font-size:22px;margin-bottom:12px}
+.plist{display:grid;gap:10px}
+.pcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;padding:14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer}
+.pcard input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--blue)}
+.pcard b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.pcard span{grid-column:2;font-size:14px;color:var(--mute)}
+.pcard:has(input:checked){border-color:var(--blue);background:var(--zone)}
+#customWrap{display:none;margin-top:10px}#customWrap.on{display:block}
+textarea{width:100%;min-height:160px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;line-height:1.5}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}.opt small{display:block;color:var(--mute);font-size:13px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{border:0;background:none;min-width:44px;min-height:40px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.sw{appearance:none;flex:none;width:50px;height:30px;border-radius:30px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw:checked{background:var(--blue)}.sw:checked::after{left:23px}
+.go{margin-top:24px;display:grid;gap:10px}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+summary{font-weight:600;cursor:pointer;min-height:40px;display:flex;align-items:center}
+details ol,details ul{padding-left:20px}details li{margin:4px 0}
+.err{background:color-mix(in srgb,var(--red) 12%,var(--bg));border:1.5px solid var(--red);border-radius:12px;padding:12px 14px;margin-top:14px}
+.err:empty{display:none}
+</style>
+<main id="scr-home" class="screen on">
+  <header class="strip"><div class="wrap">
+    <h1>ReadTrack</h1>
+    <p>Read a short text while the front camera follows your eyes. You get your reading speed, a comprehension score and a report on how your eyes moved.</p>
+  </div></header>
+  <figure class="hero"><div class="wrap">
+    <svg viewBox="0 0 360 150" role="img" aria-label="Illustration of a reading scanpath: fixations along lines of text, a regression and a return sweep">
+      <g fill="currentColor" opacity=".16">
+        <rect x="14" y="22" width="46" height="12" rx="3"/><rect x="66" y="22" width="30" height="12" rx="3"/><rect x="102" y="22" width="62" height="12" rx="3"/><rect x="170" y="22" width="24" height="12" rx="3"/><rect x="200" y="22" width="54" height="12" rx="3"/><rect x="260" y="22" width="40" height="12" rx="3"/><rect x="306" y="22" width="38" height="12" rx="3"/>
+        <rect x="14" y="66" width="34" height="12" rx="3"/><rect x="54" y="66" width="58" height="12" rx="3"/><rect x="118" y="66" width="22" height="12" rx="3"/><rect x="146" y="66" width="70" height="12" rx="3"/><rect x="222" y="66" width="44" height="12" rx="3"/><rect x="272" y="66" width="72" height="12" rx="3"/>
+        <rect x="14" y="110" width="60" height="12" rx="3"/><rect x="80" y="110" width="40" height="12" rx="3"/><rect x="126" y="110" width="52" height="12" rx="3"/><rect x="184" y="110" width="28" height="12" rx="3"/><rect x="218" y="110" width="64" height="12" rx="3"/>
+      </g>
+      <g fill="none" stroke-width="2" stroke-linecap="round">
+        <path d="M30 28 L84 28 L130 28 L222 28 L196 28 L278 28 L326 28" stroke="#1240e0" opacity=".7"/>
+        <path d="M222 28 Q209 12 196 28" stroke="#c8243a"/>
+        <path d="M326 28 L28 72" stroke="#1240e0" stroke-dasharray="4 5" opacity=".6"/>
+        <path d="M28 72 L82 72 L178 72 L244 72 L306 72" stroke="#1240e0" opacity=".7"/>
+      </g>
+      <g fill="#1240e0" fill-opacity=".85">
+        <circle cx="30" cy="28" r="6"/><circle cx="84" cy="28" r="5"/><circle cx="130" cy="28" r="8"/><circle cx="222" cy="28" r="6"/><circle cx="278" cy="28" r="7"/><circle cx="326" cy="28" r="5"/>
+        <circle cx="28" cy="72" r="6"/><circle cx="82" cy="72" r="7"/><circle cx="178" cy="72" r="9"/><circle cx="244" cy="72" r="5"/><circle cx="306" cy="72" r="7"/>
+      </g>
+      <circle cx="196" cy="28" r="6" fill="#c8243a"/>
+      <g font-family="Inter,sans-serif" font-size="9.5" fill="currentColor" opacity=".75">
+        <text x="182" y="10">regression</text><text x="236" y="58">return sweep</text><text x="190" y="96">fixations</text>
+      </g>
+    </svg>
+    <figcaption>Fixations (dots), forward saccades (lines), a regression (red) and a return sweep to the next line.</figcaption>
+  </div></figure>
+  <div class="wrap">
+    <section class="sec">
+      <h2>Choose a text</h2>
+      <div id="plist" class="plist"></div>
+      <div id="customWrap">
+        <textarea id="customText" placeholder="Paste 150–600 words of text. Questions are generated from it automatically."></textarea>
+        <p class="fine" id="customCount">0 words</p>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>Options</h2>
+      <div class="opt"><div>Text size<small>Bigger text gives cleaner tracking</small></div>
+        <div class="seg" id="sizeSeg"><button data-v="S" aria-pressed="false">S</button><button data-v="M" aria-pressed="true">M</button><button data-v="L" aria-pressed="false">L</button></div></div>
+      <div class="opt"><label for="optTests">Eye-movement tests<small>Steady gaze, smooth pursuit and saccade tests (about 40 s)</small></label><input type="checkbox" class="sw" id="optTests" checked></div>
+      <div class="opt"><label for="optLive">Show gaze dot while reading<small>Off gives more natural reading</small></label><input type="checkbox" class="sw" id="optLive"></div>
+    </section>
+    <div class="go">
+      <button class="btn primary" id="btnStart">Start with camera</button>
+      <div class="row"><button class="btn" id="btnDemo">Demo with simulated eyes</button><button class="btn" id="btnHistory">History</button></div>
+      <div class="err" id="homeErr" role="alert"></div>
+    </div>
+    <details>
+      <summary>How it works and how to get good results</summary>
+      <ol>
+        <li><b>Setup.</b> Prop the phone on a stand or against something at eye level, 30–40 cm from your face. Face a light source; avoid a bright window behind you. Glasses are fine if they don't reflect.</li>
+        <li><b>Calibration.</b> Look at 13 dots in turn. The app learns how your iris position, eyelids and head pose map to points on the screen, then checks its accuracy on 5 new dots.</li>
+        <li><b>Tests</b> (optional). Hold your gaze on a dot, follow a moving dot, then jump between two dots.</li>
+        <li><b>Reading.</b> Read silently at your normal pace. Keep your head still and don't scroll. Tap <i>Next page</i> when you finish a page.</li>
+        <li><b>Questions.</b> Five multiple-choice questions on what you read.</li>
+      </ol>
+      <p>Everything runs on your phone. Camera frames are never uploaded or stored. Only numbers derived from them are kept, and those stay in this browser.</p>
+    </details>
+    <p class="fine" style="margin-top:18px">Not a medical device. Phone-camera eye tracking is much less precise than lab equipment, so treat the results as indicative and compare them with your own earlier sessions.</p>
+  </div>
+</main>
+
+<!-- ============ SETUP ============ -->
+<style>
+.top{padding:calc(16px + env(safe-area-inset-top)) 0 10px}
+.top h2{font-size:26px}
+#camBox{position:fixed;width:2px;height:2px;left:0;top:0;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1}
+#camBox.big{position:relative;width:100%;height:auto;opacity:1;z-index:auto;aspect-ratio:4/3;background:#000;border-radius:16px;margin:8px 0 12px}
+#camBox video,#camBox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camMsg{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:14px;transform:none}
+#camMsg:empty{display:none}
+.checks{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.checks li{padding:10px 12px;border-radius:10px;background:var(--zone);font-size:14px;border-left:4px solid var(--line)}
+.checks li b{display:block;font-size:15px}
+.checks li.ok{border-left-color:var(--blue)}.checks li.bad{border-left-color:var(--red)}
+</style>
+<section id="scr-setup" class="screen"><div class="wrap">
+  <div class="top"><h2>Position your phone</h2></div>
+  <div id="camSlot"></div>
+  <ul class="checks" id="checks"></ul>
+  <p class="fine">Keep the phone still on a stand, at eye level, 30–40 cm away. During the test, move only your eyes, not your head.</p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="btnSetupBack">Back</button><button class="btn primary" id="btnCalib" disabled>Start calibration</button></div>
+  <div class="err" id="setupErr" role="alert"></div>
+</div></section>
+<div id="camBox"><video id="video" playsinline muted autoplay></video><canvas id="camOverlay"></canvas><div id="camMsg"></div></div>
+
+<!-- ============ STAGE (calibration / tests) ============ -->
+<style>
+.stage{position:fixed;inset:0;z-index:50;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none;display:none}
+.stage.on{display:block}
+.dot{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:color-mix(in srgb,var(--blue) 28%,transparent);display:none;transition:left .22s ease,top .22s ease}
+.dot::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px var(--bg)}
+.dot.on{display:block}.dot.pulse{animation:shrink 1.2s ease-out forwards}.dot.glide{transition:none}
+@keyframes shrink{from{transform:scale(1.5)}to{transform:scale(.55)}}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));background:var(--bg);border:1.5px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.18);display:none}
+.card.on{display:block}.card h3{font-size:24px;margin-bottom:8px}.card p{margin:0 0 16px}.card .btn{width:100%}
+.xbtn{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:var(--mute);cursor:pointer;z-index:3}
+.lost{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--red);color:#fff;padding:6px 14px;border-radius:20px;font-size:14px;font-weight:600;z-index:60;display:none}
+.lost.on{display:block}
+.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--blue);width:0;transition:width .3s}
+#gazeDot{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--red);background:color-mix(in srgb,var(--red) 20%,transparent);z-index:70;pointer-events:none;display:none}
+#gazeDot.on{display:block}
+</style>
+<div id="stage" class="stage">
+  <button class="xbtn" id="btnStageX" aria-label="Cancel">×</button>
+  <div class="dot" id="dot"></div>
+  <div class="card" id="stageCard"><h3 id="cardTitle"></h3><p id="cardText"></p><button class="btn primary" id="cardBtn">Start</button></div>
+  <div class="prog" id="stageProg"></div>
+</div>
+<div class="lost" id="faceLost">Face not visible</div>
+<div id="gazeDot"></div>
+
+<!-- ============ CHECK (calibration result) ============ -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--zone);border-radius:14px;padding:14px}
+.kpi b{display:block;font-family:"Space Grotesk",sans-serif;font-size:30px;line-height:1.05}
+.kpi span{font-size:13px;color:var(--mute)}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:600;font-size:14px;color:#fff;background:var(--blue)}
+.badge.fair{background:var(--amber)}.badge.poor{background:var(--red)}
+.pad{position:relative;height:200px;border:1.5px dashed var(--line);border-radius:14px;margin:12px 0;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:16px}
+</style>
+<section id="scr-check" class="screen"><div class="wrap">
+  <div class="top"><h2>Calibration result</h2></div>
+  <p><span class="badge" id="calBadge">Good</span></p>
+  <div class="kpis" id="calKpis"></div>
+  <p id="calNote"></p>
+  <div class="pad">The red ring shows where the app thinks you are looking. Look at a few spots on the screen to check that it follows.</div>
+  <div class="row"><button class="btn" id="btnRecal">Recalibrate</button><button class="btn primary" id="btnCheckGo">Continue</button></div>
+</div></section>
+
+<!-- ============ READING ============ -->
+<style>
+.readscr{position:fixed;inset:0;z-index:40;background:var(--bg);display:none}
+.readscr.on{display:block}
+.rtop{position:absolute;left:0;right:0;top:0;height:calc(40px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 56px 0 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
+.rtext{position:absolute;left:0;right:0;top:calc(44px + env(safe-area-inset-top));bottom:calc(80px + env(safe-area-inset-bottom));padding:0 max(18px,env(safe-area-inset-left)) 0 max(18px,env(safe-area-inset-right));overflow:hidden;font:400 var(--fs)/2.05 Inter,system-ui,sans-serif;letter-spacing:.005em}
+.rtext p{margin:0 0 .55em}
+.rbot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:flex-end}
+.rbot .btn{min-width:150px}
+.overlay{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.overlay[hidden]{display:none}
+.overlay>div{max-width:420px}.overlay h3{font-size:26px;margin-bottom:10px}.overlay .btn{width:100%;margin-top:14px}
+</style>
+<section id="scr-read" class="readscr">
+  <div class="rtop"><span id="rTitle"></span><span id="rPage"></span></div>
+  <div class="rtext" id="rText"></div>
+  <div class="rbot"><button class="btn primary" id="btnNext">Next page</button></div>
+  <div class="overlay" id="rIntro"><div>
+    <h3>Ready to read</h3>
+    <p>Read the text silently at your normal pace, as you would read for understanding. Questions follow. Keep your head and the phone still.</p>
+    <p class="fine" id="rIntroInfo"></p>
+    <button class="btn primary" id="btnReadGo">Start reading</button>
+  </div></div>
+  <button class="xbtn" id="btnReadX" aria-label="Cancel" style="top:calc(-2px + env(safe-area-inset-top))">×</button>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<style>
+#qProg{color:var(--mute);font-size:14px;margin:0 0 6px}
+#qText{font-size:23px;line-height:1.25;margin-bottom:16px}
+.qopts{display:grid;gap:10px}
+.qopt{text-align:left;justify-content:flex-start;padding:12px 16px;min-height:54px;line-height:1.35;font-weight:500}
+.qopt:active{background:var(--zone)}
+</style>
+<section id="scr-quiz" class="screen"><div class="wrap">
+  <div class="top"><h2>What do you remember?</h2></div>
+  <p id="qProg"></p>
+  <h3 id="qText"></h3>
+  <div class="qopts" id="qOpts"></div>
+</div></section>
+
+<!-- ============ RESULTS ============ -->
+<style>
+.rhead{background:var(--strip);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 22px}
+.rhead h2{font-size:clamp(28px,7.5vw,44px);line-height:1.05}
+.rhead p{margin:8px 0 0;opacity:.9}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.big div{border-top:3px solid rgba(255,255,255,.55);padding-top:8px}
+.big b{display:block;font-family:"Space Grotesk",sans-serif;font-size:clamp(30px,9vw,48px);line-height:1}
+.big span{font-size:13px;opacity:.9}
+.sim{display:inline-block;margin-top:10px;background:#fff;color:var(--strip);font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
+.sum{margin:18px 0 0;padding:14px 16px;background:var(--zone);border-radius:14px}
+.sum p{margin:6px 0}.sum p:first-child{margin-top:0}.sum p:last-child{margin-bottom:0}
+.mrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.mh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.mh span{flex:1 1 auto;font-weight:600}
+.mh b{font-family:"Space Grotesk",sans-serif;font-size:22px}
+.st{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--zone);color:var(--blue)}
+.st.hi,.st.lo{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red)}
+.st.na{color:var(--mute)}
+.mbar{position:relative;height:10px;margin:8px 0 4px;border-radius:5px;background:var(--zone)}
+.mbar .band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--blue) 28%,transparent);border-radius:5px}
+.mbar .mk{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.mnote{font-size:13px;color:var(--mute);margin:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.spbox{position:relative;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.spbox .w{position:absolute;white-space:nowrap;color:var(--ink);opacity:.62;font-family:Inter,system-ui,sans-serif;line-height:1}
+.spbox svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:6px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.chart{width:100%;height:190px;display:block;margin-top:6px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--line)}
+#traceSvg{height:210px}
+.tcard{background:var(--zone);border-radius:14px;padding:14px;margin-top:10px}
+.tcard h3{font-size:18px;margin-bottom:4px}
+.qa{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.qa b{display:block}.qa .bad{color:var(--red)}.qa .good{color:var(--blue)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:15px}
+.kv span:nth-child(odd){color:var(--mute)}
+.rsec{margin-top:30px}.rsec>h2{font-size:22px;margin-bottom:6px}
+.rsec>p.lead{margin:0 0 6px;color:var(--mute);font-size:14px}
+</style>
+<section id="scr-results" class="screen">
+  <header class="rhead"><div class="wrap">
+    <h2 id="resTitle">Your reading</h2>
+    <p id="resSub"></p>
+    <div class="big" id="resBig"></div>
+    <span class="sim" id="resSim" hidden>Simulated data (demo)</span>
+  </div></header>
+  <div class="wrap">
+    <div class="sum" id="resSum"></div>
+    <section class="rsec"><h2>Eye movements while reading</h2><p class="lead">The shaded band is the typical range for adults reading ordinary text silently. The black mark is you.</p><div id="resMetrics"></div></section>
+    <section class="rsec"><h2>Where your eyes went</h2><p class="lead">Each dot is a fixation (bigger means longer). Red lines are regressions, jumps back to re-read.</p>
+      <div class="tabs" id="spTabs"></div>
+      <div class="tabs" id="spMode"><button data-m="c" aria-pressed="true">Aligned to lines</button><button data-m="r" aria-pressed="false">Raw gaze</button></div>
+      <div class="spbox" id="spBox"></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>fixation</span><span><i style="background:var(--red)"></i>regression</span><span><i style="background:var(--amber)"></i>return sweep</span></div>
+    </section>
+    <section class="rsec"><h2>Horizontal eye position over time</h2><p class="lead">Healthy reading draws a sawtooth: steady steps to the right, then a long sweep back at each line end.</p><div class="scroll" id="traceWrap"><svg class="chart" id="traceSvg"></svg></div><p class="fine">Scroll sideways to see the whole reading. Dashed lines mark page turns.</p></section>
+    <section class="rsec" id="testsSec"><h2>Eye-movement tests</h2><div id="resTests"></div></section>
+    <section class="rsec"><h2>Comprehension</h2><div id="resQuiz"></div></section>
+    <section class="rsec"><h2>Tracking quality</h2><div class="kv" id="resQual"></div></section>
+    <details>
+      <summary>How the numbers are computed</summary>
+      <ul>
+        <li><b>Gaze model.</b> MediaPipe Face Landmarker gives 478 face landmarks including both irises, 52 blendshapes and the head pose. Iris position within each eye, eyelid geometry, eye-look blendshapes and head pose go into two ridge regressions (screen x and y). Regularisation is chosen by leave-one-target-out cross-validation on the 13 calibration dots.</li>
+        <li><b>Fixations.</b> The gaze signal is split into constant-position segments by optimal partitioning with a BIC-style penalty. The noise level is estimated from the data itself. Segments of 80 ms or more count as fixations.</li>
+        <li><b>Line alignment.</b> Camera gaze drifts vertically, so fixations are matched to the words in reading order by dynamic time warping (the "warp" method of Carr et al., 2022). Each fixation takes the line of its matched word. A per-page linear fit corrects horizontal offset and scale.</li>
+        <li><b>Saccades.</b> A rightward move on the same line is forward. A leftward move of 1 letter or more is a regression, except the small correction just after a return sweep. A move to the next line is a return sweep.</li>
+        <li><b>Tests.</b> Pursuit gain comes from a sine fit to the gaze at the target frequency, divided by the calibration's measured scale. Saccade gain is landing amplitude over target amplitude. Latency includes the camera's own delay, so compare it with your earlier sessions rather than lab norms.</li>
+        <li><b>Typical ranges</b> for adult silent reading: speed about 175–320 wpm (Brysbaert 2019 meta-analysis: 238 wpm non-fiction, 260 fiction); mean fixation 180–300 ms; forward saccades 5–11 letters; regressions roughly 10–15% of saccades (Rayner 1998, 2009); blink rate drops to about 3–15 per minute while reading on screens (Patel et al., 1991).</li>
+      </ul>
+    </details>
+    <div class="row" style="margin-top:24px"><button class="btn" id="btnExport">Export data (JSON)</button><button class="btn" id="btnCopy">Copy summary</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="btnAgain">New session</button><button class="btn" id="btnResHist">History</button></div>
+    <p class="fine" id="copyMsg"></p>
+    <p class="fine">Not a diagnosis. If reading often gives you double vision, headaches, losing your place or words that seem to move, see an optometrist or orthoptist. Those can be signs of treatable focusing or eye-teaming problems.</p>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<style>
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hrow b{font-family:"Space Grotesk",sans-serif;font-size:20px;text-align:right}
+.hrow small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.trend{display:flex;align-items:flex-end;gap:4px;height:90px;margin:12px 0;padding:0 2px;border-bottom:1.5px solid var(--line)}
+.trend i{flex:1;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
+</style>
+<section id="scr-history" class="screen"><div class="wrap">
+  <div class="top"><h2>History</h2></div>
+  <p class="fine">Saved in this browser only. Reading speed per session:</p>
+  <div class="trend" id="trend"></div>
+  <div id="hList"></div>
+  <div class="row" style="margin-top:18px"><button class="btn" id="btnHistBack">Back</button><button class="btn" id="btnHistClear">Clear history</button></div>
+</div></section>
+
+<script type="module">
+{
+/* =====================================================================
+   Utilities
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
+const mad = a => { const m = median(a); return 1.4826 * median(a.map(v => Math.abs(v - m))); };
+const sdev = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
+const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const fmt = (v, d = 0) => Number.isFinite(v) ? v.toFixed(d) : '–';
+const cl01 = v => clamp(v, 0, 1);
+
+/* =====================================================================
+   Texts
+   ===================================================================== */
+const PASSAGES = [
+  { id: 'lighthouse', title: 'The lighthouse lamp', level: 'Easy', paras: [
+    'For most of history, ships approaching a rocky coast at night had little to guide them. The earliest lighthouses were simply towers with open fires burning on top. Keepers carried wood or coal up long staircases, and on windy nights the flames could be hard to see from more than a few kilometres away.',
+    'Candles and oil lamps were an improvement, but much of their light escaped upwards or sideways, where no sailor would ever see it. In the eighteenth century, builders began placing curved metal mirrors behind the lamps. The mirrors bounced stray light forward, yet they tarnished quickly and had to be polished every day.',
+    'The real breakthrough came in 1822, when the French engineer Augustin Fresnel designed a new kind of lens. Instead of one thick piece of glass, he arranged many thin rings of glass in steps, like the slices of an onion. Each ring bent light from the lamp into a single flat beam. Because the lens was made of thin sections, it was lighter and cheaper than a solid lens of the same size, and it lost far less light. A lamp that had once been visible for a few kilometres could now be seen from more than thirty.',
+    'Lighthouses also needed to tell sailors where they were. Engineers gave each one its own pattern of flashes, often by slowly rotating the lens around the lamp. A captain who counted three quick flashes every ten seconds could check a chart and know exactly which stretch of coast lay ahead.',
+    'Today most lighthouses are automatic, and satellite navigation has taken over much of their work. Many keep shining anyway, as a backup that never needs a signal.'],
+    qs: [
+      ['What did the earliest lighthouses use for light?', 'Open fires on top of towers', 'Candles behind glass', 'Oil lamps with mirrors', 'Electric lamps'],
+      ['Why were curved metal mirrors placed behind the lamps?', 'To bounce stray light forward', 'To shield the flame from wind', 'To make the oil burn longer', 'To change the colour of the light'],
+      ['What was new about Fresnel\u2019s lens?', 'It used many thin rings of glass arranged in steps', 'It was one very thick block of glass', 'It was made of polished metal', 'It worked without any lamp'],
+      ['How could a captain tell which lighthouse he was looking at?', 'By its own pattern of flashes', 'By the colour of the tower', 'By the sound of its foghorn', 'By its height above the sea'],
+      ['Why do many lighthouses still shine today?', 'As a backup in case satellite navigation fails', 'Because ships are not allowed to use satellites', 'Because keepers still live in them', 'Because automation is forbidden by law']]
+  },
+  { id: 'bees', title: 'How honeybees give directions', level: 'Medium', paras: [
+    'A honeybee that finds a good patch of flowers faces a problem: how can she tell thousands of sisters where to go, inside a hive that is completely dark? Her answer is a dance.',
+    'Back on the honeycomb, the forager runs a short straight line while shaking her body from side to side, then loops back around to the start and repeats the run, alternating left and right loops. Biologists call this the waggle dance. In the 1940s the Austrian scientist Karl von Frisch showed that it works like a map, and he later shared a Nobel Prize for the discovery.',
+    'The direction of the waggle run carries the bearing. Because the comb hangs vertically, the bee uses straight up as a stand-in for the direction of the sun. If the run points straight up, the food lies towards the sun; if it tilts forty degrees to the right of vertical, the flowers lie forty degrees to the right of the sun.',
+    'The length of the run carries the distance. The longer the forager waggles, the farther away the food is. The exact scale differs between colonies, but very roughly, each second of waggling stands for about a kilometre of flight. Bees seem to measure distance by how much scenery flows past their eyes on the way, not by how tired they feel.',
+    'Followers cannot see the dancer, so they press close and read the dance through touch and the buzzing vibrations of her wings. They also smell the scent of the flowers she brought home. As the hours pass, the sun moves across the sky, and the dancers gradually rotate their runs to match it, so the directions stay correct all day.'],
+    qs: [
+      ['Why do bees need a special way to share directions inside the hive?', 'The hive is completely dark', 'The hive is too noisy', 'Bees cannot smell inside the hive', 'Workers never leave the hive'],
+      ['What does the direction of the waggle run tell the other bees?', 'Where the food lies relative to the sun', 'How sweet the nectar is', 'How far away the food is', 'Which bee found the food'],
+      ['Very roughly, what does one second of waggling stand for?', 'About a kilometre of flight', 'About ten metres of flight', 'About a hundred kilometres of flight', 'About one minute of flight'],
+      ['How do follower bees read the dance?', 'Through touch, wing vibrations and scent', 'By watching the dancer closely', 'By the colour of the dancer\u2019s body', 'By the warmth of the comb'],
+      ['Why do dancers slowly rotate their runs during the day?', 'Because the sun\u2019s position in the sky changes', 'Because they become tired', 'Because the comb slowly tilts', 'Because the flowers move']]
+  },
+  { id: 'bridges', title: 'Why bridges have gaps', level: 'Harder', paras: [
+    'Walk across a long bridge on a hot afternoon and you may notice a strange metal strip across the road, made of interlocking teeth with a narrow gap between them. It looks like a flaw in the construction, but it is one of the most carefully calculated parts of the structure: an expansion joint.',
+    'Almost every solid material grows slightly when it warms and shrinks when it cools. For structural steel, the change is roughly twelve millionths of its length for each degree Celsius. That sounds negligible, yet it adds up quickly. A steel deck one kilometre long that experiences a forty-degree swing between a winter night and a summer afternoon changes length by close to half a metre. If the ends of that deck were fixed rigidly to the ground, the forces generated would be large enough to buckle the beams or crack the supports.',
+    'Engineers therefore let the bridge move in a controlled way. The deck rests on bearings, which carry its enormous weight while allowing it to slide or rotate by small amounts. At the joints, the interlocking fingers let the gap open and close while still giving tyres a continuous surface to roll over.',
+    'Reinforced concrete, the material of most modern bridges and buildings, depends on a fortunate coincidence. Steel and concrete expand by almost the same amount for each degree of temperature change. If they did not, the steel bars inside would slowly tear themselves loose from the surrounding concrete as the seasons changed.',
+    'Railways approach the problem differently. Modern track is often welded into continuous rails many kilometres long, with no gaps at all. To keep such rails from buckling in a heatwave, crews install them while stretched, so that on a hot day they merely relax instead of pushing outward.'],
+    qs: [
+      ['What is the main purpose of an expansion joint?', 'To let the bridge lengthen and shorten with temperature', 'To drain rainwater off the road', 'To divide the bridge into sections for repairs', 'To reduce traffic noise'],
+      ['About how much does a 1 km steel deck change length over a 40-degree swing?', 'About half a metre', 'About half a millimetre', 'About five metres', 'About twelve centimetres'],
+      ['What do bridge bearings do?', 'Carry the deck\u2019s weight while letting it slide or rotate slightly', 'Hold the deck rigidly in one place', 'Collect water from the deck', 'Warm the deck in winter'],
+      ['Why does reinforced concrete stay intact through the seasons?', 'Steel and concrete expand by almost the same amount', 'Concrete does not expand at all', 'The steel is glued to the concrete', 'The steel bars are coated in rubber'],
+      ['Why are continuous welded rails installed while stretched?', 'So that in hot weather they relax instead of buckling', 'To make them lighter', 'To make welding cheaper', 'So that trains can run faster']]
+  }
+];
+
+/* Auto-generated questions for pasted text */
+const STOP = new Set('among across around against toward towards above below since until whether though although today another anyone something nothing others the and that with from this have were which their there about would could should these those other after before because while where when what into than then them they been being also only over such very more most some many much each every just like will shall your yours ours our his her hers its does did done doing has had between through during without within under again still even ever never always often here upon onto whose whom might must cannot are was is be not but for you all any can how who why her she him himself herself itself themselves'.split(' '));
+const clean = w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+function makeQuestions(text) {
+  const sents = (text.replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?]+["'\u201D\u2019)]*|$)/g) || []).map(s => s.trim()).filter(Boolean);
+  const words = text.split(/\s+/).map(clean).filter(Boolean);
+  const cls = w => /^\d[\d.,]*$/.test(w) ? 'num' : /^\p{Lu}/u.test(w) ? 'cap' : 'low';
+  const content = [...new Set(words.filter(w => (w.length >= 5 || /^\d/.test(w)) && !STOP.has(w.toLowerCase())))];
+  const pool = c => content.filter(w => cls(w) === c);
+  const suf = w => (w.toLowerCase().match(/(ing|ed|ly|tion|ions|ers|es|s)$/) || [''])[0];
+  const distract = (ans, sentence, n) => {
+    const c = cls(ans), lo = sentence.toLowerCase();
+    let cand = pool(c).filter(w => w.toLowerCase() !== ans.toLowerCase() && !lo.includes(w.toLowerCase()));
+    if (c === 'num' && cand.length < n) {
+      const v = parseFloat(ans.replace(/,/g, ''));
+      const alt = /^(1[5-9]|20)\d\d$/.test(ans) ? [-41, -17, 9, 23, 38, -6].map(d => String(v + d)) : [0.5, 2, 1.5, 3, 0.25].map(k => String(Math.round(v * k)));
+      cand = cand.concat(shuffle(alt.filter(a => a !== ans && !cand.includes(a))));
+    }
+    if (cand.length < n) cand = cand.concat(content.filter(w => !cand.includes(w) && cls(w) !== 'num' && w.toLowerCase() !== ans.toLowerCase() && !lo.includes(w.toLowerCase())));
+    const score = w => (cls(w) === c ? 0 : 6) + (suf(w) === suf(ans) ? 0 : 3) + Math.abs(w.length - ans.length) * .4 + Math.random() * 2;
+    return cand.map(w => [w, score(w)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]);
+  };
+  const usable = sents.map((s, i) => ({ s, i, n: s.split(' ').length })).filter(o => o.n >= 7 && o.n <= 40);
+  if (usable.length < 3 || content.length < 12) return null;
+  const pickAt = q => usable[Math.min(usable.length - 1, Math.floor(q * usable.length))];
+  const qs = [], used = new Set();
+  const keyword = s => {
+    const ws = s.split(' ').map((w, k) => ({ w: clean(w), k })).filter(o => o.w && !STOP.has(o.w.toLowerCase()) && (o.w.length >= 5 || /^\d/.test(o.w)));
+    if (!ws.length) return null;
+    ws.sort((a, b) => (cls(b.w) === 'num') - (cls(a.w) === 'num') || ((cls(b.w) === 'cap' && b.k > 0) - (cls(a.w) === 'cap' && a.k > 0)) || b.w.length - a.w.length);
+    return ws[0];
+  };
+  for (const q of [0.1, 0.5, 0.85]) {
+    const o = pickAt(q); if (!o || used.has(o.i)) continue;
+    const kw = keyword(o.s); if (!kw) continue;
+    const ds = distract(kw.w, o.s, 3); if (ds.length < 3) continue;
+    used.add(o.i);
+    let toks = o.s.split(' '); const k = kw.k;
+    toks[k] = toks[k].replace(kw.w, '_____');
+    let lo = Math.max(0, k - 12), hi = Math.min(toks.length, k + 12);
+    const snippet = (lo > 0 ? '\u2026' : '') + toks.slice(lo, hi).join(' ') + (hi < toks.length ? '\u2026' : '');
+    qs.push(['Which word fills the gap? \u201C' + snippet + '\u201D', kw.w, ...ds]);
+  }
+  for (const q of [0.3, 0.7]) {
+    let o = pickAt(q);
+    if (!o || used.has(o.i)) o = usable.find(u => !used.has(u.i) && u.n <= 26);
+    if (!o) continue;
+    used.add(o.i);
+    const toks = o.s.split(' ');
+    const cands = toks.map((w, k) => ({ w: clean(w), k })).filter(t => t.w && !STOP.has(t.w.toLowerCase()) && t.w.length >= 4);
+    if (cands.length < 3) continue;
+    const alts = [];
+    for (const t of shuffle(cands).slice(0, 3)) {
+      const d = distract(t.w, o.s, 1)[0]; if (!d) continue;
+      const tt = [...toks]; tt[t.k] = tt[t.k].replace(t.w, cls(t.w) === 'cap' ? d[0].toUpperCase() + d.slice(1) : d.toLowerCase());
+      alts.push(tt.join(' '));
+    }
+    if (alts.length < 3) continue;
+    qs.push(['Which sentence appeared in the text, word for word?', o.s, ...alts]);
+  }
+  return qs.length >= 3 ? qs : null;
+}
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const S = {
+  demo: false, speed: 1, passage: null, settings: { size: 'M', tests: true, live: false },
+  rec: null, model: null, cal: null, val: null, tests: null, reading: null, quiz: null, res: null,
+  waiters: new Set(), simTarget: { mode: 'idle' }, simPrev: null, vpCal: null
+};
+let realBase = 0, simBase = 0;
+const clock = () => S.speed === 1 ? performance.now() : simBase + (performance.now() - realBase) * S.speed;
+const ABORT = new Error('aborted');
+function wait(ms) {
+  return new Promise((res, rej) => {
+    const c = () => { clearTimeout(id); rej(ABORT); };
+    const id = setTimeout(() => { S.waiters.delete(c); res(); }, ms / S.speed);
+    S.waiters.add(c);
+  });
+}
+function abortAll() { for (const c of [...S.waiters]) c(); S.waiters.clear(); }
+
+/* =====================================================================
+   Home screen
+   ===================================================================== */
+const SIZES = { S: 18, M: 21, L: 24 };
+function wc(t) { return t.split(/\s+/).filter(Boolean).length; }
+$('plist').innerHTML = PASSAGES.map((p, i) => `<label class="pcard"><input type="radio" name="pass" value="${p.id}" ${i === 0 ? 'checked' : ''}><b>${esc(p.title)}</b><span>${p.level} \u00B7 ${wc(p.paras.join(' '))} words \u00B7 5 questions</span></label>`).join('')
+  + `<label class="pcard"><input type="radio" name="pass" value="custom"><b>Your own text</b><span>Paste any text. Questions are generated automatically.</span></label>`;
+$('plist').addEventListener('change', () => { $('customWrap').classList.toggle('on', document.querySelector('input[name=pass]:checked').value === 'custom'); });
+$('customText').addEventListener('input', () => { $('customCount').textContent = wc($('customText').value) + ' words'; });
+$('sizeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.settings.size = b.dataset.v;
+  for (const x of $('sizeSeg').children) x.setAttribute('aria-pressed', x === b);
+  save('readtrack.settings.v1', S.settings);
+});
+$('optTests').onchange = e => { S.settings.tests = e.target.checked; save('readtrack.settings.v1', S.settings); };
+$('optLive').onchange = e => { S.settings.live = e.target.checked; save('readtrack.settings.v1', S.settings); };
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+Object.assign(S.settings, load('readtrack.settings.v1', {}));
+$('optTests').checked = S.settings.tests; $('optLive').checked = S.settings.live;
+for (const x of $('sizeSeg').children) x.setAttribute('aria-pressed', x.dataset.v === S.settings.size);
+
+function pickPassage() {
+  const v = document.querySelector('input[name=pass]:checked').value;
+  $('homeErr').textContent = '';
+  if (v !== 'custom') { const p = PASSAGES.find(p => p.id === v); S.passage = { id: p.id, title: p.title, paras: p.paras, qs: p.qs, auto: false }; return true; }
+  const t = $('customText').value.trim();
+  if (wc(t) < 80) { $('homeErr').textContent = 'Paste at least 80 words of text (150\u2013600 works best).'; return false; }
+  const qs = makeQuestions(t);
+  if (!qs) { $('homeErr').textContent = 'Could not build questions from this text. Try a longer text with full sentences.'; return false; }
+  S.passage = { id: 'custom', title: 'Your text', paras: t.split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean), qs, auto: true };
+  return true;
+}
+
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === 'scr-' + id);
+  $('stage').classList.toggle('on', id === 'stage');
+  $('scr-read').classList.toggle('on', id === 'read');
+  const box = $('camBox');
+  if (id === 'setup') { $('camSlot').appendChild(box); box.classList.add('big'); } else if (box.parentNode !== document.body) { document.body.appendChild(box); box.classList.remove('big'); }
+  if (T.stream) T.video.play().catch(() => {});
+  T.setupVisible = id === 'setup';
+  document.body.style.overflow = (id === 'stage' || id === 'read') ? 'hidden' : '';
+  window.scrollTo(0, 0);
+}
+
+async function goFullscreen() {
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {}
+  try { await screen.orientation.lock('portrait'); } catch {}
+}
+let wakeLock = null;
+async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.session) keepAwake(); });
+
+$('btnStart').onclick = async () => {
+  if (!pickPassage()) return;
+  newSession(false);
+  show('setup'); goFullscreen(); keepAwake();
+  $('setupErr').textContent = '';
+  try { await T.start(msg => { $('camMsg').textContent = msg; }); $('camMsg').textContent = ''; }
+  catch (e) { $('camMsg').textContent = ''; $('setupErr').innerHTML = camError(e); }
+};
+$('btnDemo').onclick = () => {
+  if (!pickPassage()) return;
+  newSession(true); goFullscreen(); T.startSim(); flow();
+};
+$('btnSetupBack').onclick = () => goHome();
+$('btnCalib').onclick = () => flow();
+$('btnHistory').onclick = () => showHistory();
+
+function newSession(demo) {
+  S.demo = demo; S.speed = demo ? 3 : 1;
+  realBase = performance.now(); simBase = performance.now();
+  S.session = { started: new Date().toISOString() };
+  S.model = S.cal = S.val = S.tests = S.reading = S.quiz = S.res = null;
+  S.simTarget = { mode: 'idle' };
+  document.documentElement.style.setProperty('--fs', SIZES[S.settings.size] + 'px');
+}
+function camError(e) {
+  const n = e && e.name, m = e && e.message;
+  if (m === 'insecure') return '<b>The camera needs a secure (https://) address.</b> This page was opened from ' + esc(location.protocol) + '. Host the file on an https site (for example GitHub Pages or Netlify) and open that link on your phone.';
+  if (m === 'nogum') return '<b>This browser can\u2019t use the camera here.</b> If the page is shown inside another app or a preview, open it directly in Safari or Chrome.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '<b>Camera permission was refused.</b> Allow camera access for this site in your browser settings, then tap Back and Start again.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return '<b>No front camera was found.</b>';
+  if (n === 'NotReadableError') return '<b>The camera is busy.</b> Close other apps that use the camera and try again.';
+  return '<b>Could not start face tracking.</b> ' + esc(m || String(e)) + '. Check the internet connection: the tracking model (about 4 MB) is downloaded on first use.';
+}
+function goHome() {
+  abortAll(); T.stop(); S.rec = null; S.session = null;
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
+  try { wakeLock?.release(); } catch {}
+  $('gazeDot').classList.remove('on'); $('faceLost').classList.remove('on');
+  show('home');
+}
+
+/* =====================================================================
+   Tracker: camera + MediaPipe Face Landmarker (or simulation)
+   ===================================================================== */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35';
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const T = {
+  video: $('video'), lm: null, stream: null, listeners: new Set(), last: null, lastOk: -1e9, fps: 0, prevT: 0,
+  lastVT: -1, errs: 0, delegate: '', setupVisible: false, simTimer: null, sim: null, running: false, vision: null, fileset: null, modelBuf: null,
+  async start(msg) {
+    if (!window.isSecureContext) throw new Error('insecure');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nogum');
+    msg('Asking for camera access\u2026');
+    if (!this.stream) {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+      this.video.srcObject = this.stream;
+    }
+    await this.video.play();
+    if (!this.lm) {
+      msg('Loading face-tracking engine\u2026');
+      this.vision = this.vision || await import(MP + '/vision_bundle.mjs');
+      this.fileset = this.fileset || await this.vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+      if (!this.modelBuf) {
+        const r = await fetch(MODEL_URL);
+        if (!r.ok) throw new Error('model download failed (' + r.status + ')');
+        const total = +r.headers.get('content-length') || 3758596;
+        const rd = r.body.getReader(); const parts = []; let got = 0;
+        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; msg(`Downloading tracking model\u2026 ${(got / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB`); }
+        this.modelBuf = new Uint8Array(got); let o = 0; for (const p of parts) { this.modelBuf.set(p, o); o += p.length; }
+      }
+      msg('Starting face tracking\u2026');
+      await this.create('GPU').catch(() => this.create('CPU'));
+    }
+    this.running = true; this.loop();
+  },
+  async create(delegate) {
+    this.lm = await this.vision.FaceLandmarker.createFromOptions(this.fileset, {
+      baseOptions: { modelAssetBuffer: this.modelBuf, delegate }, runningMode: 'VIDEO', numFaces: 1,
+      outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
+      minFaceDetectionConfidence: 0.5, minFacePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    this.delegate = delegate; this.errs = 0;
+  },
+  loop() {
+    const v = this.video;
+    const step = (_, meta) => {
+      if (!this.running) return;
+      if (this.lm && v.readyState >= 2 && v.currentTime !== this.lastVT) {
+        this.lastVT = v.currentTime;
+        const ts = performance.now();
+        let res = null;
+        try { res = this.lm.detectForVideo(v, ts); this.errs = 0; }
+        catch (e) { if (++this.errs > 15 && this.delegate === 'GPU') { this.lm = null; this.create('CPU').catch(() => {}); } }
+        let t = ts;
+        if (meta && meta.captureTime && Math.abs(ts - meta.captureTime) < 600) t = meta.captureTime;
+        emit(extract(res, t));
+      }
+      sched();
+    };
+    const sched = () => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(t => step(t, null));
+    sched();
+  },
+  stop() {
+    this.running = false;
+    if (this.simTimer) { clearInterval(this.simTimer); this.simTimer = null; }
+    if (this.stream) { for (const tr of this.stream.getTracks()) tr.stop(); this.stream = null; this.video.srcObject = null; }
+  },
+  startSim() {
+    this.sim = { yaw: 0, pitch: 0, tx: 0, ty: 0, nextBlink: clock() + 3000 };
+    this.delegate = 'simulation';
+    if (this.simTimer) clearInterval(this.simTimer);
+    this.simTimer = setInterval(() => emit(simFrame(clock())), 33.3 / S.speed);
+  }
+};
+
+/* Landmark indices (MediaPipe face mesh with iris refinement) */
+const EYE_A = [33, 133, 159, 145], EYE_B = [362, 263, 386, 374];
+const IRIS_1 = [468, 469, 470, 471, 472], IRIS_2 = [473, 474, 475, 476, 477];
+function eyeFeat(p, iris) {
+  let [a, b, up, lo] = p; if (a[0] > b[0]) [a, b] = [b, a];
+  const ax = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(ax[0], ax[1]) || 1;
+  const ex = [ax[0] / len, ax[1] / len], ey = [-ex[1], ex[0]];
+  const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = [iris[0] - c[0], iris[1] - c[1]];
+  const lidSpan = (lo[0] - up[0]) * ey[0] + (lo[1] - up[1]) * ey[1];
+  const fromUp = (iris[0] - up[0]) * ey[0] + (iris[1] - up[1]) * ey[1];
+  return { u: (d[0] * ex[0] + d[1] * ex[1]) / len, v: (d[0] * ey[0] + d[1] * ey[1]) / len, o: Math.abs(lidSpan) / len, vl: lidSpan ? fromUp / lidSpan : .5, cx: c[0] };
+}
+function derive(f) {
+  const um = (f.uA + f.uB) / 2, vm = (f.vA + f.vB) / 2;
+  f.uM2 = um * um; f.vM2 = vm * vm; return f;
+}
+function extract(res, t) {
+  const f = { t, ok: false };
+  if (!res || !res.faceLandmarks || !res.faceLandmarks.length || res.faceLandmarks[0].length < 478) return f;
+  const L = res.faceLandmarks[0], W = T.video.videoWidth || 640, H = T.video.videoHeight || 480;
+  const P = i => [L[i].x * W, L[i].y * H];
+  const cen = idx => { let x = 0, y = 0; for (const i of idx) { x += L[i].x * W; y += L[i].y * H; } return [x / idx.length, y / idx.length]; };
+  const pa = EYE_A.map(P), pb = EYE_B.map(P);
+  let i1 = cen(IRIS_1), i2 = cen(IRIS_2);
+  const ca = [(pa[0][0] + pa[1][0]) / 2, (pa[0][1] + pa[1][1]) / 2], cb = [(pb[0][0] + pb[1][0]) / 2, (pb[0][1] + pb[1][1]) / 2];
+  const dd = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  if (dd(i1, ca) + dd(i2, cb) > dd(i2, ca) + dd(i1, cb)) [i1, i2] = [i2, i1];
+  let ea = eyeFeat(pa, i1), eb = eyeFeat(pb, i2);
+  if (ea.cx > eb.cx) [ea, eb] = [eb, ea];
+  const bs = {}; for (const c of (res.faceBlendshapes?.[0]?.categories || [])) bs[c.categoryName] = c.score;
+  const m = res.facialTransformationMatrixes?.[0]?.data;
+  Object.assign(f, {
+    ok: true, uA: ea.u, uB: eb.u, vA: ea.v, vB: eb.v, vl: (ea.vl + eb.vl) / 2, open: (ea.o + eb.o) / 2,
+    lInL: bs.eyeLookInLeft || 0, lOutL: bs.eyeLookOutLeft || 0, lInR: bs.eyeLookInRight || 0, lOutR: bs.eyeLookOutRight || 0,
+    lUpL: bs.eyeLookUpLeft || 0, lDnL: bs.eyeLookDownLeft || 0, lUpR: bs.eyeLookUpRight || 0, lDnR: bs.eyeLookDownRight || 0,
+    blink: ((bs.eyeBlinkLeft || 0) + (bs.eyeBlinkRight || 0)) / 2,
+    yaw: m ? m[8] : 0, pitch: m ? m[9] : 0, roll: m ? Math.atan2(m[1], m[0]) : 0,
+    tx: m ? m[12] : 0, ty: m ? m[13] : 0, tz: m ? m[14] : 0, dist: m ? Math.abs(m[14]) : NaN,
+    cx: L[1].x, cy: L[1].y
+  });
+  if (T.setupVisible) f.pts = { W, H, eyes: [...pa, ...pb], iris: [i1, i2], r: dd(P(469), P(471)) / 2 };
+  return derive(f);
+}
+
+/* Simulated eyes (demo + testing): a hidden linear "eye" whose features respond to a true gaze point */
+function simFrame(t) {
+  const s = T.sim, W = innerWidth, H = innerHeight;
+  s.yaw = s.yaw * 0.995 + randn() * 0.0012; s.pitch = s.pitch * 0.995 + randn() * 0.0012;
+  s.tx = s.tx * 0.99 + randn() * 0.02; s.ty = s.ty * 0.99 + randn() * 0.02;
+  const tr = simTruth(t - 45);
+  let blink = false;
+  if (t > s.nextBlink) { if (t < s.nextBlink + 160) blink = true; else s.nextBlink = t + 3500 + Math.random() * 9000; }
+  const nx = tr.x / W - 0.5, ny = tr.y / H - 0.5, n = randn;
+  const f = { t, ok: true,
+    uA: .5 + .11 * nx + .3 * s.yaw + .0045 * n(), uB: .5 + .10 * nx + .3 * s.yaw + .0045 * n(),
+    vA: .03 + .07 * ny + .3 * s.pitch + .006 * n(), vB: .03 + .065 * ny + .3 * s.pitch + .006 * n(), vl: .45 + .25 * ny + .02 * n(),
+    lInL: cl01(.25 + .55 * nx + .04 * n()), lOutL: cl01(.25 - .55 * nx + .04 * n()), lInR: cl01(.25 - .55 * nx + .04 * n()), lOutR: cl01(.25 + .55 * nx + .04 * n()),
+    lUpL: cl01(.2 - .5 * ny + .04 * n()), lDnL: cl01(.2 + .5 * ny + .04 * n()), lUpR: cl01(.2 - .5 * ny + .04 * n()), lDnR: cl01(.2 + .5 * ny + .04 * n()),
+    yaw: s.yaw, pitch: s.pitch, roll: 0, tx: s.tx, ty: s.ty, tz: -36 + s.tx * .3, dist: 36, open: .3 - .05 * ny + .008 * n(), cx: .5, cy: .45,
+    blink: blink ? .85 : .04 + .03 * Math.random() };
+  return derive(f);
+}
+function simTruth(t) {
+  const W = innerWidth, H = innerHeight, g = S.simTarget;
+  const jitter = () => [Math.sin(t / 700) * 2 + randn() * 1.5, Math.cos(t / 900) * 2 + randn() * 1.5];
+  if (g.mode === 'dot') {
+    const lat = 210 + (g.lat || 0);
+    if (t - g.since < lat && g.prev) return { x: g.prev[0], y: g.prev[1] };
+    const j = jitter(); return { x: g.x + j[0], y: g.y + j[1] };
+  }
+  if (g.mode === 'pursuit') { const x = g.fn(t - 95); return { x: W / 2 + (x - W / 2) * 0.93, y: g.y }; }
+  if (g.mode === 'read') {
+    let tt = t - g.t0;
+    for (let i = 0; i < g.path.length; i++) {
+      const p = g.path[i];
+      if (tt < p.d) return { x: p.x, y: p.y };
+      tt -= p.d;
+      const q = g.path[i + 1]; if (!q) break;
+      if (tt < 30) return { x: p.x + (q.x - p.x) * tt / 30, y: p.y + (q.y - p.y) * tt / 30 };
+      tt -= 30;
+    }
+    const last = g.path[g.path.length - 1]; return { x: last.x, y: last.y + 80 };
+  }
+  return { x: W / 2, y: H / 2 };
+}
+function simReadPath(page) {
+  const path = [], cw = page.charW;
+  const dur = () => clamp(225 * Math.exp(0.33 * randn() - 0.054), 90, 700);
+  page.lines.forEach((ln, li) => {
+    let x = ln.x0 + cw * (2.5 + Math.random() * 3);
+    if (li > 0 && Math.random() < 0.3) { path.push({ x: x + cw * 4, y: ln.y, d: 140 }); }
+    while (x < ln.x1 - cw * 2.5) {
+      path.push({ x, y: ln.y, d: dur() });
+      if (Math.random() < 0.16 && x > ln.x0 + cw * 10) { path.push({ x: x - cw * (3 + Math.random() * 6), y: ln.y, d: dur() }); }
+      x += cw * Math.max(2.5, 8 + randn() * 2.5);
+    }
+    path.push({ x: Math.min(x, ln.x1 - cw * 2), y: ln.y, d: dur() });
+  });
+  return path;
+}
+
+/* Frame hub */
+function emit(f) {
+  if (f.ok && S.model) { const g = predict(f); f.gx = g[0]; f.gy = g[1]; }
+  T.last = f; if (f.ok) T.lastOk = f.t;
+  if (T.prevT) { const dt = f.t - T.prevT; if (dt > 0 && dt < 500) T.fps = T.fps ? T.fps * .92 + 1000 / dt * .08 : 1000 / dt; }
+  T.prevT = f.t;
+  if (S.rec) S.rec.push(f);
+  for (const fn of T.listeners) fn(f);
+}
+
+/* Face-lost banner + live gaze dot */
+setInterval(() => {
+  const active = $('stage').classList.contains('on') || $('scr-read').classList.contains('on');
+  $('faceLost').classList.toggle('on', active && (T.running || T.simTimer) && clock() - T.lastOk > 700);
+}, 250);
+class OneEuro {
+  constructor(minCut = 0.8, beta = 0.004, dCut = 1) { Object.assign(this, { minCut, beta, dCut, x: null, dx: 0, t: 0 }); }
+  a(cut, dt) { const r = 2 * Math.PI * cut * dt; return r / (r + 1); }
+  f(x, t) {
+    if (this.x === null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+    const d = (x - this.x) / dt; this.dx += this.a(this.dCut, dt) * (d - this.dx);
+    const cut = this.minCut + this.beta * Math.abs(this.dx);
+    this.x += this.a(cut, dt) * (x - this.x); return this.x;
+  }
+}
+const fX = new OneEuro(), fY = new OneEuro();
+let liveDot = false;
+T.listeners.add(f => {
+  if (!liveDot || !f.ok || f.gx == null || f.blink > 0.45) return;
+  const x = fX.f(f.gx, f.t), y = fY.f(f.gy, f.t);
+  $('gazeDot').style.transform = `translate(${clamp(x, 0, innerWidth)}px,${clamp(y, 0, innerHeight)}px)`;
+});
+function setLive(on) { liveDot = on; $('gazeDot').classList.toggle('on', on); }
+
+/* =====================================================================
+   Setup screen checks
+   ===================================================================== */
+const lumC = document.createElement('canvas'); lumC.width = 32; lumC.height = 24;
+let lum = NaN, faceSince = 0;
+setInterval(() => {
+  if (!T.setupVisible || !T.stream || T.video.readyState < 2) return;
+  try { const c = lumC.getContext('2d', { willReadFrequently: true }); c.drawImage(T.video, 0, 0, 32, 24); const d = c.getImageData(0, 0, 32, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; lum = s / (d.length / 4); } catch {}
+}, 700);
+let lastChecks = 0;
+T.listeners.add(f => {
+  if (!T.setupVisible) return;
+  const cv = $('camOverlay'), box = $('camBox');
+  if (f.pts) {
+    const r = box.getBoundingClientRect(); const dpr = devicePixelRatio || 1;
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+    const sc = Math.max(cv.width / f.pts.W, cv.height / f.pts.H), ox = (cv.width - f.pts.W * sc) / 2, oy = (cv.height - f.pts.H * sc) / 2;
+    const P = p => [ox + p[0] * sc, oy + p[1] * sc];
+    c.fillStyle = '#7f9bff'; for (const p of f.pts.eyes) { const [x, y] = P(p); c.beginPath(); c.arc(x, y, 3 * dpr, 0, 7); c.fill(); }
+    c.strokeStyle = '#ff6b7b'; c.lineWidth = 2 * dpr; for (const p of f.pts.iris) { const [x, y] = P(p); c.beginPath(); c.arc(x, y, Math.max(3, f.pts.r * sc), 0, 7); c.stroke(); }
+  } else if (!f.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); }
+  if (f.ok) { if (!faceSince) faceSince = f.t; } else faceSince = 0;
+  if (f.t - lastChecks < 300) return; lastChecks = f.t;
+  const items = [];
+  items.push([f.ok, 'Face', f.ok ? 'Found' : 'Not found']);
+  if (f.ok) {
+    const d = f.dist;
+    items.push([d >= 22 && d <= 50, 'Distance', Number.isFinite(d) ? `about ${Math.round(d)} cm` + (d < 22 ? ', move back' : d > 50 ? ', come closer' : '') : 'unknown']);
+    const cen = Math.abs(f.cx - .5) < .22 && Math.abs(f.cy - .5) < .25;
+    items.push([cen, 'Position', cen ? 'Centred' : 'Centre your face']);
+    const roll = Math.abs(f.roll * 180 / Math.PI);
+    items.push([roll < 12, 'Head', roll < 12 ? 'Level' : 'Tilted, straighten it']);
+  }
+  if (Number.isFinite(lum)) items.push([lum > 55, 'Light', lum > 55 ? 'OK' : 'Too dark']);
+  items.push([T.fps > 12, 'Frame rate', `${Math.round(T.fps)} per second`]);
+  $('checks').innerHTML = items.map(([ok, k, v]) => `<li class="${ok ? 'ok' : 'bad'}"><b>${k}</b>${esc(v)}</li>`).join('');
+  $('btnCalib').disabled = !(faceSince && f.t - faceSince > 800);
+});
+
+/* =====================================================================
+   Stage helpers (dot + instruction cards)
+   ===================================================================== */
+const dot = $('dot');
+function moveDot(x, y, opts = {}) {
+  dot.classList.add('on');
+  dot.classList.toggle('glide', !!opts.glide);
+  dot.style.left = x + 'px'; dot.style.top = y + 'px';
+  if (opts.pulse) { dot.classList.remove('pulse'); void dot.offsetWidth; dot.classList.add('pulse'); }
+  const prev = S.simTarget.mode === 'dot' ? [S.simTarget.x, S.simTarget.y] : [innerWidth / 2, innerHeight / 2];
+  if (!opts.glide) S.simTarget = { mode: 'dot', x, y, since: clock(), prev, lat: opts.lat || 0 };
+}
+function hideDot() { dot.classList.remove('on', 'pulse'); }
+function card(title, text, btn = 'Start') {
+  hideDot(); S.simTarget = { mode: 'idle' };
+  $('cardTitle').textContent = title; $('cardText').textContent = text; $('cardBtn').textContent = btn;
+  $('stageCard').classList.add('on');
+  return new Promise((res, rej) => {
+    const c = () => { $('stageCard').classList.remove('on'); rej(ABORT); };
+    S.waiters.add(c);
+    $('cardBtn').onclick = () => { S.waiters.delete(c); $('stageCard').classList.remove('on'); res(); };
+    if (S.demo && S.autoClick) setTimeout(() => $('cardBtn').click(), 50);
+  });
+}
+function prog(p) { $('stageProg').style.width = (p * 100).toFixed(1) + '%'; }
+$('btnStageX').onclick = () => goHome();
+$('btnReadX').onclick = () => goHome();
+
+/* =====================================================================
+   Ridge regression with leave-one-target-out CV
+   ===================================================================== */
+function gauss(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c] || 1e-12;
+    for (let r = 0; r < n; r++) if (r !== c) { const k = M[r][c] / d; if (k) for (let j = c; j <= n; j++) M[r][j] -= k * M[c][j]; }
+  }
+  return M.map((r, i) => r[n] / (r[i] || 1e-12));
+}
+function ridgeSolve(Z, y, idx, lam) {
+  const p = Z[0].length, n = idx.length;
+  const ym = idx.reduce((s, i) => s + y[i], 0) / n;
+  const zm = new Array(p).fill(0); for (const i of idx) for (let j = 0; j < p; j++) zm[j] += Z[i][j] / n;
+  const A = Array.from({ length: p }, () => new Array(p).fill(0)), r = new Array(p).fill(0);
+  for (const i of idx) {
+    const dy = y[i] - ym;
+    for (let j = 0; j < p; j++) { const dj = Z[i][j] - zm[j]; r[j] += dj * dy / n; for (let k = j; k < p; k++) A[j][k] += dj * (Z[i][k] - zm[k]) / n; }
+  }
+  for (let j = 0; j < p; j++) { for (let k = 0; k < j; k++) A[j][k] = A[k][j]; A[j][j] += lam; }
+  const w = gauss(A, r); let b = ym; for (let j = 0; j < p; j++) b -= w[j] * zm[j];
+  return { w, b };
+}
+function fitRidge(rows, names, y, groups) {
+  const X = rows.map(f => names.map(k => f[k]));
+  const p = names.length, mu = [], sg = [];
+  for (let j = 0; j < p; j++) { const col = X.map(r => r[j]); mu[j] = mean(col); sg[j] = sdev(col) || 1; if (sg[j] < 1e-9) sg[j] = 1; }
+  const Z = X.map(r => r.map((v, j) => (v - mu[j]) / sg[j]));
+  const gs = [...new Set(groups)];
+  let best = null;
+  for (const lam of [1e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1, 0.3, 1]) {
+    let err = 0, cnt = 0;
+    for (const g of gs) {
+      const tr = [], te = []; groups.forEach((gg, i) => (gg === g ? te : tr).push(i));
+      const m = ridgeSolve(Z, y, tr, lam);
+      for (const i of te) { let s = m.b; for (let j = 0; j < p; j++) s += m.w[j] * Z[i][j]; err += Math.abs(s - y[i]); cnt++; }
+    }
+    err /= cnt; if (!best || err < best.err) best = { lam, err };
+  }
+  const m = ridgeSolve(Z, y, Z.map((_, i) => i), best.lam);
+  return { names, mu, sg, w: m.w, b: m.b, lam: best.lam, cvErr: best.err };
+}
+function applyM(m, f) { let s = m.b; for (let j = 0; j < m.names.length; j++) s += m.w[j] * ((f[m.names[j]] - m.mu[j]) / m.sg[j]); return s; }
+function predict(f) { const m = S.model; return [clamp(applyM(m.x, f), -.3 * m.W, 1.3 * m.W), clamp(applyM(m.y, f), -.3 * m.H, 1.3 * m.H)]; }
+const FX = ['uA', 'uB', 'lInL', 'lOutL', 'lInR', 'lOutR', 'yaw', 'tx', 'uM2'];
+const FY = ['vA', 'vB', 'vl', 'lUpL', 'lDnL', 'lUpR', 'lDnR', 'pitch', 'ty', 'open', 'vM2'];
+
+/* =====================================================================
+   Calibration + validation
+   ===================================================================== */
+const CAL_PTS = [[0, 0], [.5, 0], [1, 0], [0, .5], [.5, .5], [1, .5], [0, 1], [.5, 1], [1, 1], [.25, .25], [.75, .25], [.25, .75], [.75, .75]];
+const VAL_PTS = [[.2, .15], [.8, .35], [.5, .55], [.2, .8], [.8, .9]];
+function stagePt([fx, fy]) {
+  const W = innerWidth, H = innerHeight, mx = 26, my = 34;
+  return [mx + fx * (W - 2 * mx), my + Math.max(20, 0) + fy * (H - 2 * my - 20)];
+}
+async function runCalibration() {
+  show('stage'); setLive(false); prog(0);
+  await card('Calibration', 'A dot will appear at 13 places. Look straight at its centre until it moves on. Move only your eyes and keep your head still.', 'Start');
+  S.model = null; S.vpCal = [innerWidth, innerHeight];
+  const pts = shuffle(CAL_PTS).map(stagePt); const marks = [];
+  S.rec = [];
+  moveDot(innerWidth / 2, innerHeight / 2); await wait(500);
+  for (let k = 0; k < pts.length; k++) {
+    moveDot(pts[k][0], pts[k][1], { pulse: true }); const t0 = clock();
+    await wait(1500); marks.push({ x: pts[k][0], y: pts[k][1], t0, g: k }); prog((k + 1) / (pts.length + VAL_PTS.length));
+  }
+  const frames = S.rec; S.rec = null;
+  const rows = [], yx = [], yy = [], groups = [];
+  let usedT = 0;
+  for (const m of marks) {
+    let fs = frames.filter(f => f.ok && f.blink < 0.4 && f.t >= m.t0 + 600 && f.t <= m.t0 + 1450);
+    if (fs.length >= 5) {
+      const ku = fs.map(f => f.uA + f.uB), kv = fs.map(f => f.vA + f.vB);
+      const mu = median(ku), su = mad(ku) || 1e-6, mv = median(kv), sv = mad(kv) || 1e-6;
+      fs = fs.filter(f => Math.abs(f.uA + f.uB - mu) < 3.5 * su && Math.abs(f.vA + f.vB - mv) < 3.5 * sv);
+    }
+    if (fs.length < 4) continue;
+    usedT++;
+    for (const f of fs) { rows.push(f); yx.push(m.x); yy.push(m.y); groups.push(m.g); }
+  }
+  if (usedT < 9) { hideDot(); await card('Calibration failed', 'Your face was not tracked well enough. Check the light and distance, keep your face in view, and try again.', 'Try again'); return false; }
+  S.model = { x: fitRidge(rows, FX, yx, groups), y: fitRidge(rows, FY, yy, groups), W: innerWidth, H: innerHeight };
+  S.cal = { targets: marks.map(m => ({ x: Math.round(m.x), y: Math.round(m.y) })), samples: rows.length, usedTargets: usedT, lamX: S.model.x.lam, lamY: S.model.y.lam, cvX: S.model.x.cvErr, cvY: S.model.y.cvErr };
+  // validation
+  const vmarks = []; S.rec = [];
+  const vp = shuffle(VAL_PTS).map(stagePt);
+  for (let k = 0; k < vp.length; k++) {
+    moveDot(vp[k][0], vp[k][1], { pulse: true }); const t0 = clock();
+    await wait(1400); vmarks.push({ x: vp[k][0], y: vp[k][1], t0 }); prog((pts.length + k + 1) / (pts.length + VAL_PTS.length));
+  }
+  const vf = S.rec; S.rec = null; hideDot();
+  const per = [];
+  for (const m of vmarks) {
+    const fs = vf.filter(f => f.ok && f.gx != null && f.blink < 0.4 && f.t >= m.t0 + 550 && f.t <= m.t0 + 1350);
+    if (fs.length < 4) continue;
+    const gx = median(fs.map(f => f.gx)), gy = median(fs.map(f => f.gy));
+    per.push({ x: m.x, y: m.y, gx, gy, err: Math.hypot(gx - m.x, gy - m.y), ex: Math.abs(gx - m.x), ey: Math.abs(gy - m.y),
+      px: Math.sqrt(mean(fs.map(f => (f.gx - gx) ** 2))), py: Math.sqrt(mean(fs.map(f => (f.gy - gy) ** 2))) });
+  }
+  const slope = (a, b) => { const ma = mean(a), mb = mean(b); let n = 0, d = 0; a.forEach((v, i) => { n += (v - ma) * (b[i] - mb); d += (v - ma) ** 2; }); return d ? n / d : 1; };
+  const W = innerWidth, H = innerHeight;
+  S.val = per.length >= 3 ? {
+    n: per.length, acc: mean(per.map(p => p.err)), ex: mean(per.map(p => p.ex)), ey: mean(per.map(p => p.ey)),
+    precX: mean(per.map(p => p.px)), precY: mean(per.map(p => p.py)),
+    sx: clamp(slope(per.map(p => p.x), per.map(p => p.gx)), .3, 2), sy: clamp(slope(per.map(p => p.y), per.map(p => p.gy)), .3, 2), points: per
+  } : { n: per.length, acc: NaN, ex: NaN, ey: NaN, precX: NaN, precY: NaN, sx: 1, sy: 1, points: per };
+  const q = Math.max(S.val.ex / W, S.val.ey / H);
+  S.val.grade = !Number.isFinite(q) ? 'poor' : q < .12 ? 'good' : q < .22 ? 'fair' : 'poor';
+  return true;
+}
+function showCheck() {
+  return new Promise((res, rej) => {
+    const v = S.val, W = innerWidth, cw = SIZES[S.settings.size] * 0.5;
+    show('check'); setLive(true);
+    const b = $('calBadge'); b.className = 'badge ' + v.grade; b.textContent = { good: 'Good tracking', fair: 'Fair tracking', poor: 'Poor tracking' }[v.grade];
+    $('calKpis').innerHTML = [
+      [fmt(v.ex / W * 100) + '%', 'horizontal error, share of screen width'],
+      [fmt(v.ey / innerHeight * 100) + '%', 'vertical error, share of screen height'],
+      [fmt(v.acc / cw) , 'average error in letter widths'],
+      [fmt(Math.hypot(v.precX, v.precY)) + ' px', 'jitter (precision)']
+    ].map(([a, l]) => `<div class="kpi"><b>${a}</b><span>${l}</span></div>`).join('');
+    $('calNote').textContent = v.grade === 'good' ? 'Good enough to analyse line-by-line reading patterns.'
+      : v.grade === 'fair' ? 'Usable. Line alignment will correct some drift, but recalibrating with better light and a steadier phone may help.'
+      : 'Tracking is weak. Recalibrate: put the phone on a stand, light your face from the front, and keep your head still.';
+    const c = () => { setLive(false); rej(ABORT); }; S.waiters.add(c);
+    $('btnRecal').onclick = () => { S.waiters.delete(c); setLive(false); res('again'); };
+    $('btnCheckGo').onclick = () => { S.waiters.delete(c); setLive(false); res('go'); };
+    if (S.demo && S.autoClick) setTimeout(() => $('btnCheckGo').click(), 400);
+  });
+}
+
+/* =====================================================================
+   Oculomotor tests
+   ===================================================================== */
+async function runTests() {
+  show('stage'); prog(0);
+  const W = innerWidth, H = innerHeight, out = {};
+  // 1. steady fixation
+  await card('Test 1 of 3: steady gaze', 'Look at the dot and keep looking at it for 5 seconds. Try not to blink.', 'Start');
+  moveDot(W / 2, H / 2, { pulse: true }); S.rec = []; let t0 = clock(); await wait(5600);
+  out.fix = { t0, x: W / 2, y: H / 2, frames: S.rec }; S.rec = null; prog(1 / 3);
+  // 2. smooth pursuit
+  await card('Test 2 of 3: follow', 'The dot will glide from side to side. Follow it smoothly with your eyes only.', 'Start');
+  const A = W * 0.36, fq = 0.3, cy = H * 0.45, dur = 10500;
+  moveDot(W / 2, cy); await wait(700);
+  t0 = clock(); const fn = t => W / 2 + A * Math.sin(2 * Math.PI * fq * (t - t0) / 1000);
+  S.simTarget = { mode: 'pursuit', fn, y: cy };
+  S.rec = [];
+  await new Promise((res, rej) => {
+    const c = () => rej(ABORT); S.waiters.add(c);
+    const tick = () => {
+      if (!S.waiters.has(c)) return;
+      const t = clock(); moveDot(fn(t), cy, { glide: true });
+      if (t - t0 >= dur) { S.waiters.delete(c); res(); } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  out.pursuit = { t0, A, fq, cx: W / 2, y: cy, dur, frames: S.rec }; S.rec = null; prog(2 / 3);
+  // 3. saccades
+  await card('Test 3 of 3: jump', 'The dot will jump between left and right. Look at it as quickly as you can each time it jumps.', 'Start');
+  const xs = [W * 0.14, W * 0.86], jumps = [];
+  let side = 0; moveDot(xs[0], cy); S.rec = []; await wait(1300);
+  for (let k = 0; k < 10; k++) {
+    side = 1 - side; const from = xs[1 - side], to = xs[side];
+    dot.classList.add('glide'); dot.style.left = to + 'px';
+    S.simTarget = { mode: 'dot', x: to, y: cy, since: clock(), prev: [from, cy], lat: randn() * 25 };
+    jumps.push({ t: clock(), from, to });
+    await wait(1100 + Math.random() * 600);
+  }
+  out.sacc = { jumps, y: cy, frames: S.rec }; S.rec = null; prog(1); hideDot();
+  S.tests = out;
+}
+
+/* =====================================================================
+   Reading
+   ===================================================================== */
+async function runReading() {
+  show('read'); setLive(false);
+  const P = S.passage, box = $('rText');
+  const words = [];
+  P.paras.forEach((p, pi) => p.split(/\s+/).filter(Boolean).forEach(w => words.push({ text: w, para: pi })));
+  // pagination by measuring the real layout
+  await document.fonts?.ready;
+  box.innerHTML = renderWords(words, 0, words.length);
+  const spans = [...box.querySelectorAll('.w')], top0 = box.getBoundingClientRect().top;
+  const lineTops = [];
+  spans.forEach((s, i) => { const r = s.getBoundingClientRect(); words[i].top = r.top - top0; words[i].bot = r.bottom - top0; });
+  const lines = []; words.forEach((w, i) => { const L = lines[lines.length - 1]; if (L && Math.abs(L.top - w.top) < 4) { L.end = i + 1; L.bot = Math.max(L.bot, w.bot); } else lines.push({ start: i, end: i + 1, top: w.top, bot: w.bot }); });
+  const avail = box.clientHeight - 4, pages = [];
+  let cur = null;
+  for (const L of lines) {
+    if (!cur || L.bot - cur.top > avail) { cur = { start: L.start, end: L.end, top: L.top }; pages.push(cur); } else cur.end = L.end;
+  }
+  S.reading = { words: words.map(w => w.text), nWords: words.length, pages: [], vp: [innerWidth, innerHeight], pageRanges: pages };
+  $('rTitle').textContent = P.title;
+  $('rIntroInfo').textContent = `${words.length} words on ${pages.length} page${pages.length > 1 ? 's' : ''}.`;
+  $('rIntro').hidden = false; box.innerHTML = '';
+  await new Promise((res, rej) => {
+    const c = () => rej(ABORT); S.waiters.add(c);
+    $('btnReadGo').onclick = () => { S.waiters.delete(c); res(); };
+    if (S.demo && S.autoClick) setTimeout(() => $('btnReadGo').click(), 50);
+  });
+  $('rIntro').hidden = true;
+  setLive(S.settings.live);
+  S.rec = []; S.reading.t0 = clock();
+  for (let k = 0; k < pages.length; k++) {
+    await showPage(k, words);
+    await new Promise((res, rej) => {
+      const c = () => rej(ABORT); S.waiters.add(c);
+      const done = () => { S.waiters.delete(c); res(); };
+      $('btnNext').onclick = done;
+      if (S.demo) { const pg = S.reading.pages[k]; const total = pg.simPath.reduce((s, p) => s + p.d + 30, 0); const id = setTimeout(done, (total + 350) / S.speed); S.waiters.add(() => clearTimeout(id)); }
+    });
+    S.reading.pages[k].t1 = clock();
+  }
+  S.reading.t1 = clock(); S.reading.frames = S.rec; S.rec = null; setLive(false);
+  S.simTarget = { mode: 'idle' };
+}
+function renderWords(words, a, b) {
+  let html = '', para = -1;
+  for (let i = a; i < b; i++) {
+    if (words[i].para !== para) { if (para >= 0) html += '</p>'; html += '<p>'; para = words[i].para; } else html += ' ';
+    html += `<span class="w" data-i="${i}">${esc(words[i].text)}</span>`;
+  }
+  return html + (para >= 0 ? '</p>' : '');
+}
+async function showPage(k, words) {
+  const R = S.reading.pageRanges[k], box = $('rText');
+  box.innerHTML = renderWords(words, R.start, R.end);
+  $('rPage').textContent = `Page ${k + 1} of ${S.reading.pageRanges.length}`;
+  $('btnNext').textContent = k === S.reading.pageRanges.length - 1 ? 'Done' : 'Next page';
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const ws = [...box.querySelectorAll('.w')].map(s => { const r = s.getBoundingClientRect(); return { i: +s.dataset.i, text: s.textContent, x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2, n: clean(s.textContent).length || 1 }; });
+  const lines = [];
+  for (const w of ws) { const L = lines[lines.length - 1]; if (L && Math.abs(L.top - w.y) < 4) { L.ws.push(w); } else lines.push({ top: w.y, ws: [w] }); }
+  lines.forEach((L, li) => { L.y = mean(L.ws.map(w => w.cy)); L.x0 = L.ws[0].x; L.x1 = L.ws[L.ws.length - 1].x + L.ws[L.ws.length - 1].w; L.h = L.ws[0].h; for (const w of L.ws) w.line = li; delete L.top; L.n = L.ws.length; });
+  const charW = ws.reduce((s, w) => s + w.w, 0) / ws.reduce((s, w) => s + w.n, 0);
+  const page = { k, t0: clock(), words: ws, lines: lines.map(L => ({ y: L.y, x0: L.x0, x1: L.x1, h: L.h, n: L.n })), charW, fs: SIZES[S.settings.size] };
+  S.reading.pages[k] = page;
+  if (S.demo) { page.simPath = simReadPath(page); S.simTarget = { mode: 'read', path: page.simPath, t0: page.t0 }; }
+}
+
+/* =====================================================================
+   Quiz
+   ===================================================================== */
+function runQuiz() {
+  return new Promise((res, rej) => {
+    show('quiz');
+    const qs = S.passage.qs.map(([q, ...opts]) => { const o = shuffle(opts.map((t, i) => ({ t, ok: i === 0 }))); return { q, opts: o }; });
+    const ans = []; let i = 0, tq = performance.now();
+    const c = () => rej(ABORT); S.waiters.add(c);
+    const render = () => {
+      const Q = qs[i];
+      $('qProg').textContent = `Question ${i + 1} of ${qs.length}` + (S.passage.auto ? ' \u00B7 generated from your text' : '');
+      $('qText').textContent = Q.q;
+      $('qOpts').innerHTML = Q.opts.map((o, j) => `<button class="btn qopt" data-j="${j}">${esc(o.t)}</button>`).join('');
+      window.scrollTo(0, 0);
+    };
+    $('qOpts').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const Q = qs[i], o = Q.opts[+b.dataset.j];
+      ans.push({ q: Q.q, chosen: o.t, correct: Q.opts.find(x => x.ok).t, ok: o.ok, ms: Math.round(performance.now() - tq) });
+      tq = performance.now(); i++;
+      if (i < qs.length) render(); else { S.waiters.delete(c); S.quiz = { answers: ans, score: ans.filter(a => a.ok).length, n: ans.length }; res(); }
+    };
+    render();
+  });
+}
+
+/* =====================================================================
+   Analysis
+   ===================================================================== */
+function validSamples(frames, t0, t1) {
+  const out = [];
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i];
+    if (f.t < t0 || f.t > t1 || !f.ok || f.gx == null) continue;
+    if (f.blink > 0.45 || (frames[i - 1] && frames[i - 1].blink > 0.45) || (frames[i + 1] && frames[i + 1].blink > 0.45)) continue;
+    out.push({ t: f.t, x: f.gx, y: f.gy });
+  }
+  return out;
+}
+function runs(samples, gap = 140) {
+  const out = []; let cur = [];
+  for (const s of samples) { if (cur.length && s.t - cur[cur.length - 1].t > gap) { out.push(cur); cur = []; } cur.push(s); }
+  if (cur.length) out.push(cur); return out;
+}
+function partition(seg, vx, vy, beta, maxLen) {
+  const n = seg.length, Sx = new Float64Array(n + 1), Sxx = new Float64Array(n + 1), Sy = new Float64Array(n + 1), Syy = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) { Sx[i + 1] = Sx[i] + seg[i].x; Sxx[i + 1] = Sxx[i] + seg[i].x ** 2; Sy[i + 1] = Sy[i] + seg[i].y; Syy[i + 1] = Syy[i] + seg[i].y ** 2; }
+  const F = new Float64Array(n + 1), B = new Int32Array(n + 1); F[0] = -beta;
+  for (let j = 1; j <= n; j++) {
+    let best = Infinity, arg = 0;
+    for (let i = Math.max(0, j - maxLen); i < j; i++) {
+      const m = j - i, sx = Sx[j] - Sx[i], sy = Sy[j] - Sy[i];
+      const c = F[i] + ((Sxx[j] - Sxx[i]) - sx * sx / m) / vx + ((Syy[j] - Syy[i]) - sy * sy / m) / vy + beta;
+      if (c < best) { best = c; arg = i; }
+    }
+    F[j] = best; B[j] = arg;
+  }
+  const segs = []; let j = n; while (j > 0) { segs.push([B[j], j]); j = B[j]; }
+  return segs.reverse();
+}
+function detectFixations(samples) {
+  if (samples.length < 6) return { fix: [], sx: NaN, sy: NaN };
+  const dts = []; for (let i = 1; i < samples.length; i++) dts.push(samples[i].t - samples[i - 1].t);
+  const dt = clamp(median(dts), 8, 120);
+  const rs = runs(samples, Math.max(140, dt * 3.5));
+  const diffs = (k) => { const a = []; for (const r of rs) for (let i = 1; i < r.length; i++) a.push(r[i][k] - r[i - 1][k]); return a; };
+  let sx = Math.max(1.5, mad(diffs('x')) / Math.SQRT2), sy = Math.max(1.5, mad(diffs('y')) / Math.SQRT2);
+  const maxLen = Math.max(10, Math.round(3000 / dt));
+  let segsAll = [];
+  for (let it = 0; it < 2; it++) {
+    segsAll = [];
+    for (const r of rs) {
+      const beta = 3.5 * Math.log(Math.max(8, r.length));
+      for (const [a, b] of partition(r, sx * sx, sy * sy, beta, maxLen)) segsAll.push(r.slice(a, b));
+    }
+    const resx = [], resy = [];
+    for (const s of segsAll) if (s.length >= 3) { const mx = mean(s.map(p => p.x)), my = mean(s.map(p => p.y)); for (const p of s) { resx.push(p.x - mx); resy.push(p.y - my); } }
+    if (resx.length > 20) { sx = Math.max(1.5, mad(resx)); sy = Math.max(1.5, mad(resy)); }
+  }
+  let fix = segsAll.map(s => ({ t0: s[0].t, t1: s[s.length - 1].t + dt, n: s.length, rx: mean(s.map(p => p.x)), ry: mean(s.map(p => p.y)) }))
+    .map(f => ({ ...f, dur: f.t1 - f.t0 })).filter(f => f.dur >= 80 && f.n >= 2);
+  // merge neighbours that are statistically the same position (split by the max-length cap or tiny gaps)
+  const merged = [];
+  for (const f of fix) {
+    const p = merged[merged.length - 1];
+    if (p && f.t0 - p.t1 < 60) {
+      const se = k => Math.sqrt(1 / p.n + 1 / f.n);
+      if (Math.abs(f.rx - p.rx) < 2.2 * sx * se() && Math.abs(f.ry - p.ry) < 2.2 * sy * se()) {
+        const n = p.n + f.n; p.rx = (p.rx * p.n + f.rx * f.n) / n; p.ry = (p.ry * p.n + f.ry * f.n) / n; p.n = n; p.t1 = f.t1; p.dur = p.t1 - p.t0; continue;
+      }
+    }
+    merged.push({ ...f });
+  }
+  return { fix: merged, sx, sy, dt };
+}
+function warpLines(fix, words) {
+  const n = fix.length, m = words.length; if (!n || !m) return [];
+  const D = new Float64Array(n * m);
+  const d = (i, j) => Math.hypot(fix[i].rx - words[j].cx, fix[i].ry - words[j].cy);
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const c = d(i, j);
+    if (!i && !j) D[0] = c;
+    else D[i * m + j] = c + Math.min(i ? D[(i - 1) * m + j] : Infinity, j ? D[i * m + j - 1] : Infinity, i && j ? D[(i - 1) * m + j - 1] : Infinity);
+  }
+  const match = Array.from({ length: n }, () => []);
+  let i = n - 1, j = m - 1; match[i].push(j);
+  while (i > 0 || j > 0) {
+    const a = i && j ? D[(i - 1) * m + j - 1] : Infinity, b = i ? D[(i - 1) * m + j] : Infinity, c = j ? D[i * m + j - 1] : Infinity;
+    if (a <= b && a <= c) { i--; j--; } else if (b <= c) i--; else j--;
+    match[i].push(j);
+  }
+  return match.map(js => words[js[Math.floor(js.length / 2)]]);
+}
+function analysePage(page, frames) {
+  const t0 = page.t0 + 150, t1 = page.t1 - 300;
+  const samples = validSamples(frames, t0, t1);
+  const det = detectFixations(samples);
+  let fix = det.fix;
+  const words = page.words, lines = page.lines, cw = page.charW;
+  if (fix.length) {
+    const mw = warpLines(fix, words);
+    // horizontal offset + scale correction against matched words
+    const px = fix.map(f => f.rx), wx = mw.map(w => w.cx);
+    let a = 0, b = 1;
+    if (fix.length >= 8 && (Math.max(...px) - Math.min(...px)) > 0.2 * innerWidth) {
+      const mp = mean(px), mwx = mean(wx); let num = 0, den = 0; px.forEach((v, k) => { num += (v - mp) * (wx[k] - mwx); den += (v - mp) ** 2; });
+      b = clamp(den ? num / den : 1, 0.6, 1.8); a = mwx - b * mp;
+    } else a = median(wx.map((v, k) => v - px[k]));
+    fix.forEach((f, k) => {
+      f.line = mw[k].line; const L = lines[f.line];
+      f.x = clamp(a + b * f.rx, L.x0 - 2 * cw, L.x1 + 2 * cw); f.y = L.y;
+      let best = null, bd = Infinity;
+      for (const w of words) if (w.line === f.line) { const dd = f.x < w.x ? w.x - f.x : f.x > w.x + w.w ? f.x - w.x - w.w : 0; if (dd < bd) { bd = dd; best = w; } }
+      f.word = best ? best.i : -1;
+    });
+  }
+  const sacc = []; let prevType = null;
+  for (let k = 1; k < fix.length; k++) {
+    const p = fix[k - 1], q = fix[k], dl = q.line - p.line, dx = q.x - p.x, L = lines[q.line];
+    let type;
+    if (dl === 0) {
+      if (dx >= 0) type = Math.abs(dx) < cw ? 'refix' : 'fwd';
+      else if (Math.abs(dx) < cw) type = 'refix';
+      else if (prevType === 'sweep' && (q.x - L.x0) < 0.4 * (L.x1 - L.x0)) type = 'corr';
+      else type = 'reg';
+    } else if (dl === 1) type = 'sweep';
+    else if (dl > 1) type = 'skip';
+    else type = 'lineReg';
+    sacc.push({ k, type, dx, letters: dx / cw }); prevType = type;
+  }
+  const linesHit = new Set(fix.map(f => f.line)).size;
+  return { k: page.k, fix, sacc, linesHit, nLines: lines.length, noise: [det.sx, det.sy], dt: det.dt, nSamples: samples.length };
+}
+function blinkCount(frames, t0, t1) {
+  let n = 0, inB = false, run = 0, lastEnd = -1e9;
+  for (const f of frames) {
+    if (f.t < t0 || f.t > t1) continue;
+    const b = f.ok && f.blink > 0.5;
+    if (b) { run++; if (!inB && run >= 1 && f.t - lastEnd > 150) { n++; inB = true; } }
+    else { if (inB) lastEnd = f.t; inB = false; run = 0; }
+  }
+  return n;
+}
+function analyseTests() {
+  const T0 = S.tests; if (!T0) return null;
+  const v = S.val || {}, sx = v.sx || 1, out = {};
+  // fixation stability
+  {
+    const fs = validSamples(T0.fix.frames, T0.fix.t0 + 600, T0.fix.t0 + 5500);
+    if (fs.length > 20) {
+      const xs = fs.map(p => p.x), ys = fs.map(p => p.y), sX = mad(xs), sY = mad(ys);
+      const mx = median(xs), my = median(ys);
+      const ref = Math.sqrt(Math.max(1, v.precX || sX) * Math.max(1, v.precY || sY));
+      let intr = 0, run = 0; for (const p of fs) { if (Math.abs(p.x - mx) > 3 * Math.max(sX, 4) || Math.abs(p.y - my) > 3 * Math.max(sY, 4)) { run++; if (run === 2) intr++; } else run = 0; }
+      const cw = SIZES[S.settings.size] * .5;
+      out.fix = { sX, sY, ratio: Math.sqrt(sX * sY) / ref, intrusions: intr, offset: Math.hypot(mx - T0.fix.x, my - T0.fix.y) / cw, n: fs.length };
+    }
+  }
+  // smooth pursuit: sine fit at the stimulus frequency
+  {
+    const P = T0.pursuit, fs = validSamples(P.frames, P.t0 + 1200, P.t0 + P.dur);
+    if (fs.length > 40) {
+      const w = 2 * Math.PI * P.fq / 1000;
+      let A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+      for (const p of fs) { const tt = p.t - P.t0, v3 = [Math.sin(w * tt), Math.cos(w * tt), 1]; for (let i = 0; i < 3; i++) { r[i] += v3[i] * p.x; for (let j = 0; j < 3; j++) A[i][j] += v3[i] * v3[j]; } }
+      const [a, b, c] = gauss(A, r);
+      const amp = Math.hypot(a, b), phase = Math.atan2(b, a);
+      const res = fs.map(p => { const tt = p.t - P.t0; return p.x - (a * Math.sin(w * tt) + b * Math.cos(w * tt) + c); });
+      const tgt = fs.map(p => P.cx + P.A * Math.sin(w * (p.t - P.t0)));
+      const mxs = mean(fs.map(p => p.x)), mt = mean(tgt); let num = 0, d1 = 0, d2 = 0; fs.forEach((p, i) => { num += (p.x - mxs) * (tgt[i] - mt); d1 += (p.x - mxs) ** 2; d2 += (tgt[i] - mt) ** 2; });
+      out.pursuit = { gain: amp / P.A / sx, rawGain: amp / P.A, lagMs: -phase / w, r: num / Math.sqrt(d1 * d2), resid: sdev(res) / P.A, n: fs.length };
+    }
+  }
+  // saccades
+  {
+    const Sc = T0.sacc, fs = validSamples(Sc.frames, -Infinity, Infinity), res = [];
+    for (const j of Sc.jumps) {
+      const pre = fs.filter(p => p.t >= j.t - 250 && p.t <= j.t), post = fs.filter(p => p.t >= j.t + 500 && p.t <= j.t + 900);
+      if (pre.length < 3 || post.length < 3) continue;
+      const x0 = median(pre.map(p => p.x)), x1 = median(post.map(p => p.x)), amp = x1 - x0, tgt = j.to - j.from;
+      const gain = amp / tgt / sx;
+      let lat = NaN, prev = null;
+      for (const p of fs) {
+        if (p.t <= j.t) { prev = p; continue; } if (p.t > j.t + 700) break;
+        const fr = (p.x - x0) / (amp || 1);
+        if (fr >= 0.5) { if (prev && prev.t > j.t) { const fp = (prev.x - x0) / (amp || 1); lat = prev.t + (p.t - prev.t) * (0.5 - fp) / ((fr - fp) || 1) - j.t; } else lat = p.t - j.t; break; }
+        prev = p;
+      }
+      res.push({ gain, lat, wrong: gain < 0.25 });
+    }
+    const ok = res.filter(r => !r.wrong);
+    if (ok.length >= 3) out.sacc = { gain: median(ok.map(r => r.gain)), lat: median(ok.filter(r => Number.isFinite(r.lat)).map(r => r.lat)), n: ok.length, total: Sc.jumps.length, misses: res.length - ok.length };
+  }
+  return out;
+}
+
+const NORM = {
+  wpm: { lo: 175, hi: 320, min: 0, max: 600, unit: 'wpm', label: 'Reading speed', d: 0, note: 'Typical adult silent reading 175\u2013320 wpm (average about 240).' },
+  fixDur: { lo: 180, hi: 300, min: 100, max: 500, unit: 'ms', label: 'Average fixation', d: 0, note: 'How long the eyes rest on each spot. Typical 180\u2013300 ms; longer often means harder processing or tiredness.' },
+  fixPer100: { lo: 70, hi: 125, min: 20, max: 220, unit: 'per 100 words', label: 'Fixations', d: 0, note: 'Typical 70\u2013125 per 100 words. More fixations means shorter steps or more re-reading.' },
+  sacLen: { lo: 5, hi: 11, min: 0, max: 20, unit: 'letters', label: 'Forward saccade length', d: 1, note: 'Typical 7\u20139 letters (range 5\u201311).' },
+  regr: { lo: 0, hi: 20, min: 0, max: 50, unit: '%', label: 'Regressions', d: 0, note: 'Share of in-line saccades that go back. Typical 10\u201315%, up to about 20%.' },
+  lineCov: { lo: 90, hi: 100, min: 40, max: 100, unit: '%', label: 'Lines visited', d: 0, note: 'Share of text lines with at least one fixation. Lower can mean lost place or skipped lines, or weak tracking.' },
+  blink: { lo: 3, hi: 15, min: 0, max: 30, unit: 'per min', label: 'Blink rate while reading', d: 1, note: 'Blinking drops while reading on screens (about 3\u201315 per minute). Very low rates are linked to dry, tired eyes.' }
+};
+function status(key, v) { const n = NORM[key]; if (!Number.isFinite(v)) return 'na'; return v < n.lo ? 'lo' : v > n.hi ? 'hi' : 'ok'; }
+
+function computeResults() {
+  const R = S.reading, frames = R.frames;
+  const pages = R.pages.map(p => analysePage(p, frames));
+  const allFix = pages.flatMap(p => p.fix), allSac = pages.flatMap(p => p.sacc);
+  const durs = allFix.map(f => f.dur).filter(d => d <= 1500);
+  const cnt = t => allSac.filter(s => s.type === t).length;
+  const fwd = allSac.filter(s => s.type === 'fwd'), inline = cnt('fwd') + cnt('reg') + cnt('lineReg');
+  const readMs = R.pages.reduce((s, p) => s + (p.t1 - p.t0), 0);
+  const nLines = pages.reduce((s, p) => s + p.nLines, 0), linesHit = pages.reduce((s, p) => s + p.linesHit, 0);
+  const expSweeps = pages.reduce((s, p) => s + p.nLines - 1, 0);
+  const rf = frames.filter(f => f.t >= R.t0 && f.t <= R.t1);
+  const okFrac = rf.length ? rf.filter(f => f.ok).length / rf.length : 0;
+  const fps = rf.length > 1 ? (rf.length - 1) / ((rf[rf.length - 1].t - rf[0].t) / 1000) : 0;
+  const q = S.quiz;
+  const m = {
+    wpm: R.nWords / (readMs / 60000),
+    comp: q ? q.score / q.n * 100 : NaN,
+    fixDur: mean(durs), fixDurMed: median(durs),
+    fixPer100: allFix.length / R.nWords * 100,
+    sacLen: mean(fwd.map(s => s.letters)),
+    regr: inline ? (cnt('reg') + cnt('lineReg')) / inline * 100 : NaN,
+    lineCov: nLines ? linesHit / nLines * 100 : NaN,
+    sweeps: cnt('sweep'), expSweeps, skips: cnt('skip'), lineRegs: cnt('lineReg'), corr: cnt('corr'),
+    blink: blinkCount(frames, R.t0, R.t1) / (readMs / 60000),
+    wordsFixed: new Set(allFix.map(f => f.word)).size / R.nWords * 100,
+    readMs, okFrac, fps, nFix: allFix.length
+  };
+  m.eff = m.wpm * (Number.isFinite(m.comp) ? m.comp / 100 : 1);
+  S.res = { m, pages, tests: analyseTests() };
+  return S.res;
+}
+
+/* =====================================================================
+   Results rendering
+   ===================================================================== */
+function interpret(m, t) {
+  const out = [];
+  const flags = ['fixDur', 'fixPer100', 'sacLen', 'regr', 'lineCov', 'blink'].filter(k => status(k, m[k]) !== 'ok' && status(k, m[k]) !== 'na');
+  if (m.wpm > 400 && m.comp < 60) out.push('You read very fast but answered few questions correctly, which looks like skimming. Slowing down a little usually pays off in understanding.');
+  else if (m.wpm < 150 && m.comp >= 80) out.push('You read slowly but understood the text well: a careful reading style.');
+  else if (m.wpm >= 175 && m.comp >= 80) out.push('Your speed and understanding are both in the typical range for adult readers.');
+  else if (m.comp < 60) out.push('Comprehension was low this time. That can come from distraction, an unfamiliar topic or reading too fast.');
+  if (status('regr', m.regr) === 'hi') out.push(`You went back to re-read often (${fmt(m.regr)}% of in-line saccades). That is common with demanding text, distraction or tiredness. If it also happens with easy text, an eye examination can rule out focusing or eye-teaming problems.`);
+  if (status('fixDur', m.fixDur) === 'hi') out.push('Your fixations were long, so each word took more processing time. Tiredness, a difficult text or a second language can all do this.');
+  if (status('fixDur', m.fixDur) === 'lo') out.push('Your fixations were short, which fits fast or skimming reading.');
+  if (status('lineCov', m.lineCov) === 'lo' || m.skips > 1) out.push('Some lines were not visited or were skipped. You may have lost your place, or tracking dropped out on those lines.');
+  if (status('blink', m.blink) === 'lo') out.push('You blinked very little. That is normal during concentration but dries the eyes; look away and blink every 20 minutes or so on long reading sessions.');
+  if (t?.pursuit && t.pursuit.gain < 0.7) out.push('In the pursuit test your eyes lagged the moving dot more than usual. Camera noise and fatigue also lower this number, so repeat the test before reading anything into it.');
+  if (!flags.length && out.length < 2) out.push('All eye-movement measures fell within typical ranges for adult silent reading.');
+  return out;
+}
+function bar(key, v) {
+  const n = NORM[key], pos = x => clamp((x - n.min) / (n.max - n.min) * 100, 0, 100), st = status(key, v);
+  const lab = { ok: 'Typical', hi: 'Higher than typical', lo: 'Lower than typical', na: 'Not measured' }[st];
+  return `<div class="mrow"><div class="mh"><span>${n.label}</span><b>${fmt(v, n.d)} <small style="font-size:13px;font-weight:500">${n.unit}</small></b><em class="st ${st}">${lab}</em></div>
+    <div class="mbar"><i class="band" style="left:${pos(n.lo)}%;width:${pos(n.hi) - pos(n.lo)}%"></i>${Number.isFinite(v) ? `<i class="mk" style="left:${pos(v)}%"></i>` : ''}</div>
+    <p class="mnote">${n.note}</p></div>`;
+}
+function renderResults() {
+  const { m, pages, tests } = S.res, q = S.quiz, v = S.val || {};
+  show('results');
+  $('resSim').hidden = !S.demo;
+  $('resTitle').textContent = S.passage.title;
+  $('resSub').textContent = `${S.reading.nWords} words in ${fmt(m.readMs / 1000)} s \u00B7 ${new Date().toLocaleString()}`;
+  $('resBig').innerHTML = [[fmt(m.wpm), 'words per minute'], [q ? `${q.score}/${q.n}` : '\u2013', 'questions right'], [fmt(m.eff), 'words understood per minute']]
+    .map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('resSum').innerHTML = interpret(m, tests).map(s => `<p>${esc(s)}</p>`).join('');
+  $('resMetrics').innerHTML = ['wpm', 'fixDur', 'fixPer100', 'sacLen', 'regr', 'lineCov', 'blink'].map(k => bar(k, m[k])).join('')
+    + `<div class="mrow"><div class="mh"><span>Line changes</span><b>${m.sweeps} of ${m.expSweeps}</b></div><p class="mnote">Return sweeps detected versus line ends in the text${m.skips ? `; ${m.skips} jump(s) over a line` : ''}${m.lineRegs ? `; ${m.lineRegs} jump(s) back to an earlier line` : ''}. Estimated share of words fixated: ${fmt(m.wordsFixed)}% (skilled readers skip about 25\u201335% of words, mostly short ones).</p></div>`;
+  // scanpath tabs
+  $('spTabs').innerHTML = pages.length > 1 ? pages.map((p, i) => `<button data-p="${i}" aria-pressed="${i === 0}">Page ${i + 1}</button>`).join('') : '';
+  S.spPage = 0; S.spMode = 'c'; drawScanpath();
+  // tests
+  $('testsSec').hidden = !tests;
+  if (tests) {
+    const tc = [];
+    const st = (ok, txt) => `<em class="st ${ok === null ? 'na' : ok ? 'ok' : 'hi'}">${txt}</em>`;
+    if (tests.fix) tc.push(`<div class="tcard"><h3>Steady gaze ${st(tests.fix.ratio <= 1.6, tests.fix.ratio <= 1.6 ? 'Typical' : tests.fix.ratio <= 2.5 ? 'Somewhat unsteady' : 'Unsteady')}</h3><div class="kv"><span>Spread vs. calibration jitter</span><span>${fmt(tests.fix.ratio, 2)}\u00D7</span><span>Gaze jumps away from the dot</span><span>${tests.fix.intrusions}</span><span>Offset from the dot</span><span>${fmt(tests.fix.offset, 1)} letters</span></div><p class="mnote">Around 1\u00D7 means your eyes held as still as the tracker can measure. A few jumps away are normal.</p></div>`);
+    else tc.push(`<div class="tcard"><h3>Steady gaze</h3><p class="mnote">Not enough tracked frames.</p></div>`);
+    if (tests.pursuit) tc.push(`<div class="tcard"><h3>Smooth pursuit ${st(tests.pursuit.gain >= .75 && tests.pursuit.gain <= 1.15, tests.pursuit.gain >= .75 && tests.pursuit.gain <= 1.15 ? 'Typical' : tests.pursuit.gain < .75 ? 'Low gain' : 'High gain')}</h3><div class="kv"><span>Gain (eye vs. target movement)</span><span>${fmt(tests.pursuit.gain, 2)}</span><span>Lag behind target</span><span>${fmt(tests.pursuit.lagMs)} ms</span><span>Correlation with target</span><span>${fmt(tests.pursuit.r, 2)}</span></div><svg class="chart" id="pursuitSvg"></svg><p class="mnote">Healthy adults track slow targets with a gain near 0.9\u20131.0. Lag includes the camera's own delay.</p></div>`);
+    else tc.push(`<div class="tcard"><h3>Smooth pursuit</h3><p class="mnote">Not enough tracked frames.</p></div>`);
+    if (tests.sacc) tc.push(`<div class="tcard"><h3>Saccades ${st(tests.sacc.gain >= .75 && tests.sacc.gain <= 1.15, tests.sacc.gain >= .75 && tests.sacc.gain <= 1.15 ? 'Typical' : tests.sacc.gain < .75 ? 'Undershooting' : 'Overshooting')}</h3><div class="kv"><span>Accuracy (gain)</span><span>${fmt(tests.sacc.gain, 2)}</span><span>Reaction time incl. camera delay</span><span>${fmt(tests.sacc.lat)} ms</span><span>Jumps measured</span><span>${tests.sacc.n} of ${tests.sacc.total}</span></div><p class="mnote">Eyes usually land at 90\u2013100% of the jump distance. Compare reaction time with your own earlier sessions; it includes 50\u2013150 ms of camera delay.</p></div>`);
+    else tc.push(`<div class="tcard"><h3>Saccades</h3><p class="mnote">Not enough tracked jumps.</p></div>`);
+    $('resTests').innerHTML = tc.join('');
+  }
+  // quiz
+  $('resQuiz').innerHTML = q ? `<p><b>${q.score} of ${q.n}</b> correct (${fmt(m.comp)}%). 70% or more is usually taken as good understanding.${S.passage.auto ? ' Questions were generated automatically from your text.' : ''}</p>` + q.answers.map(a => `<div class="qa"><b>${esc(a.q)}</b>${a.ok ? `<span class="good">Correct: ${esc(a.correct)}</span>` : `<span class="bad">Your answer: ${esc(a.chosen)}</span><br>Correct: ${esc(a.correct)}`}</div>`).join('') : '';
+  // quality
+  const W0 = S.vpCal?.[0], H0 = S.vpCal?.[1], vpChanged = S.reading.vp && W0 && (Math.abs(S.reading.vp[0] - W0) > 30 || Math.abs(S.reading.vp[1] - H0) > 60);
+  const noise = mean(pages.map(p => p.noise[0]));
+  $('resQual').innerHTML = [
+    ['Calibration', { good: 'Good', fair: 'Fair', poor: 'Poor' }[v.grade] || '\u2013'],
+    ['Accuracy (horizontal / vertical)', `${fmt(v.ex / innerWidth * 100)}% / ${fmt(v.ey / innerHeight * 100)}% of screen`],
+    ['Face tracked while reading', `${fmt(m.okFrac * 100)}% of frames`],
+    ['Camera frame rate', `${fmt(m.fps)} per second`],
+    ['Gaze noise during reading', `${fmt(noise / (S.reading.pages[0]?.charW || 10), 1)} letters (1\u03C3)`],
+    ['Fixations detected', `${m.nFix}`],
+    ['Processing', T.delegate === 'simulation' ? 'Simulated eyes' : `${T.delegate} on this phone`]
+  ].concat(vpChanged ? [['Warning', 'Screen size changed after calibration']] : []).map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join('');
+  drawTrace();
+  if (tests?.pursuit) drawPursuit();
+}
+$('spTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.spPage = +b.dataset.p; for (const x of $('spTabs').children) x.setAttribute('aria-pressed', x === b); drawScanpath(); };
+$('spMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.spMode = b.dataset.m; for (const x of $('spMode').children) x.setAttribute('aria-pressed', x === b); drawScanpath(); };
+function drawScanpath() {
+  const box = $('spBox'), P = S.reading.pages[S.spPage], A = S.res.pages[S.spPage]; if (!P) return;
+  const ys = P.words.map(w => w.y), top = Math.min(...ys) - P.fs * 1.2, bot = Math.max(...P.words.map(w => w.y + w.h)) + P.fs * 1.2;
+  const W0 = S.reading.vp[0], bw = box.clientWidth || 340, sc = bw / W0, h = (bot - top) * sc;
+  box.style.height = h + 'px';
+  const X = x => x * sc, Y = y => (y - top) * sc;
+  let html = P.words.map(w => `<span class="w" style="left:${X(w.x)}px;top:${Y(w.y + w.h * .2)}px;font-size:${P.fs * sc}px">${esc(w.text)}</span>`).join('');
+  const raw = S.spMode === 'r', fx = A.fix;
+  const px = f => raw ? f.rx : f.x, py = f => raw ? f.ry : f.y;
+  let svg = `<svg viewBox="0 0 ${bw} ${h}" aria-label="Scanpath">`;
+  for (let k = 1; k < fx.length; k++) {
+    const s = A.sacc[k - 1], col = s.type === 'reg' || s.type === 'lineReg' ? 'var(--red)' : s.type === 'sweep' || s.type === 'skip' ? 'var(--amber)' : 'var(--blue)';
+    svg += `<line x1="${X(px(fx[k - 1]))}" y1="${Y(py(fx[k - 1]))}" x2="${X(px(fx[k]))}" y2="${Y(py(fx[k]))}" stroke="${col}" stroke-width="${s.type === 'reg' || s.type === 'lineReg' ? 2 : 1.3}" stroke-opacity="${s.type === 'sweep' ? .45 : .8}" ${s.type === 'sweep' ? 'stroke-dasharray="4 4"' : ''}/>`;
+  }
+  for (const f of fx) svg += `<circle cx="${X(px(f))}" cy="${Y(py(f))}" r="${clamp(Math.sqrt(f.dur) * .36 * sc, 2.5, 11)}" fill="var(--blue)" fill-opacity=".28" stroke="var(--blue)" stroke-width="1.2"/>`;
+  box.innerHTML = html + svg + '</svg>';
+}
+const roTrace = new ResizeObserver(() => { if (S.res && $('scr-results').classList.contains('on')) { drawTrace(); drawScanpath(); if (S.res.tests?.pursuit) drawPursuit(); } });
+roTrace.observe($('traceWrap'));
+function lineChart(svg, series, opts) {
+  const w = svg.clientWidth || 340, h = svg.clientHeight || 190, padL = 34, padB = 22, padT = 8, padR = 6;
+  const all = series.flatMap(s => s.pts), xs = all.map(p => p[0]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = opts.y0, y1 = opts.y1;
+  const X = x => padL + (x - x0) / ((x1 - x0) || 1) * (w - padL - padR), Y = y => padT + (1 - (y - y0) / ((y1 - y0) || 1)) * (h - padT - padB);
+  let s = `<g font-size="11" fill="var(--mute)" font-family="Inter,sans-serif">`;
+  for (const t of opts.yt) s += `<line x1="${padL}" x2="${w - padR}" y1="${Y(t[0])}" y2="${Y(t[0])}" stroke="var(--line)"/><text x="${padL - 4}" y="${Y(t[0]) + 4}" text-anchor="end">${t[1]}</text>`;
+  const span = (x1 - x0) / Math.max(1, (w - padL) / 90), step = [1, 2, 5, 10, 15, 30, 60].find(v => v >= span) || 60;
+  for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) s += `<text x="${X(t)}" y="${h - 6}" text-anchor="middle">${t}s</text>`;
+  for (const m of (opts.marks || [])) s += `<line x1="${X(m)}" x2="${X(m)}" y1="${padT}" y2="${h - padB}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+  s += '</g>';
+  for (const se of series) {
+    if (se.segs) { for (const g of se.pts) s += `<line x1="${X(g[0])}" x2="${X(g[2])}" y1="${Y(g[1])}" y2="${Y(g[1])}" stroke="${se.col}" stroke-width="${se.w}" stroke-linecap="round"/>`; continue; }
+    let d = '', pen = false, last = null;
+    for (const p of se.pts) { if (!Number.isFinite(p[1])) { pen = false; continue; } if (last && p[0] - last > (se.gap || 0.2)) pen = false; d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(clamp(p[1], y0, y1)).toFixed(1); pen = true; last = p[0]; }
+    s += `<path d="${d}" fill="none" stroke="${se.col}" stroke-width="${se.w}" stroke-opacity="${se.op || 1}" stroke-linejoin="round"/>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = s;
+}
+function drawTrace() {
+  const R = S.reading, W0 = R.vp[0], t0 = R.t0, svg = $('traceSvg');
+  svg.style.width = Math.max($('traceWrap').clientWidth, (R.t1 - R.t0) / 1000 * 42) + 'px';
+  const raw = validSamples(R.frames, R.t0, R.t1).map(p => [(p.t - t0) / 1000, p.x / W0]);
+  const fx = S.res.pages.flatMap(p => p.fix).map(f => [(f.t0 - t0) / 1000, f.rx / W0, (f.t1 - t0) / 1000]);
+  lineChart($('traceSvg'), [{ pts: raw, col: 'var(--mute)', w: 1, op: .5 }, { pts: fx, segs: true, col: 'var(--blue)', w: 3 }],
+    { y0: -0.05, y1: 1.05, yt: [[0, 'left'], [.5, ''], [1, 'right']], marks: R.pages.slice(1).map(p => (p.t0 - t0) / 1000) });
+}
+function drawPursuit() {
+  const P = S.tests.pursuit, svg = $('pursuitSvg'); if (!svg) return;
+  const W0 = innerWidth;
+  const fs = validSamples(P.frames, P.t0, P.t0 + P.dur).map(p => [(p.t - P.t0) / 1000, p.x / W0]);
+  const tg = []; for (let t = 0; t <= P.dur; t += 50) tg.push([t / 1000, (P.cx + P.A * Math.sin(2 * Math.PI * P.fq * t / 1000)) / W0]);
+  lineChart(svg, [{ pts: tg, col: 'var(--mute)', w: 2, op: .6 }, { pts: fs, col: 'var(--blue)', w: 1.6 }], { y0: 0, y1: 1, yt: [[0, 'left'], [.5, ''], [1, 'right']] });
+}
+
+/* =====================================================================
+   Session flow
+   ===================================================================== */
+async function flow() {
+  try {
+    for (;;) {
+      const ok = await runCalibration();
+      if (!ok) continue;
+      if (await showCheck() === 'go') break;
+    }
+    if (S.settings.tests) await runTests(); else S.tests = null;
+    await runReading();
+    await runQuiz();
+    computeResults();
+    saveHistory();
+    T.stop();
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
+    renderResults();
+  } catch (e) {
+    if (e !== ABORT) { console.error(e); goHome(); $('homeErr').textContent = 'Something went wrong: ' + (e.message || e); }
+  }
+}
+
+/* =====================================================================
+   History, export
+   ===================================================================== */
+const HKEY = 'readtrack.history.v1';
+function saveHistory() {
+  const m = S.res.m, h = load(HKEY, []);
+  h.unshift({ date: new Date().toISOString(), title: S.passage.title, demo: S.demo, wpm: Math.round(m.wpm), comp: Math.round(m.comp), fixDur: Math.round(m.fixDur), regr: Math.round(m.regr), sacLen: +fmt(m.sacLen, 1), blink: +fmt(m.blink, 1), cal: S.val?.grade,
+    pursuit: S.res.tests?.pursuit ? +fmt(S.res.tests.pursuit.gain, 2) : null, saccLat: S.res.tests?.sacc ? Math.round(S.res.tests.sacc.lat) : null });
+  save(HKEY, h.slice(0, 60));
+}
+function showHistory() {
+  const h = load(HKEY, []);
+  show('history');
+  const mx = Math.max(300, ...h.map(x => x.wpm || 0));
+  $('trend').innerHTML = h.slice(0, 30).reverse().map(x => `<i style="height:${clamp((x.wpm || 0) / mx * 100, 2, 100)}%;${x.demo ? 'opacity:.35' : ''}" title="${x.wpm} wpm"></i>`).join('');
+  $('hList').innerHTML = h.length ? h.map(x => `<div class="hrow"><span>${esc(x.title)}${x.demo ? ' (demo)' : ''}</span><b>${x.wpm} wpm</b><small>${new Date(x.date).toLocaleString()} \u00B7 ${x.comp}% understood \u00B7 fixations ${x.fixDur} ms \u00B7 regressions ${x.regr}% \u00B7 blinks ${x.blink}/min${x.pursuit != null ? ' \u00B7 pursuit ' + x.pursuit : ''}${x.saccLat != null ? ' \u00B7 saccade ' + x.saccLat + ' ms' : ''} \u00B7 calibration ${esc(x.cal || '\u2013')}</small></div>`).join('') : '<p class="fine">No sessions yet.</p>';
+}
+$('btnHistBack').onclick = () => show('home');
+$('btnResHist').onclick = () => showHistory();
+$('btnAgain').onclick = () => show('home');
+let clearArmed = false;
+$('btnHistClear').onclick = () => {
+  if (!clearArmed) { clearArmed = true; $('btnHistClear').textContent = 'Tap again to clear'; setTimeout(() => { clearArmed = false; $('btnHistClear').textContent = 'Clear history'; }, 3000); return; }
+  save(HKEY, []); clearArmed = false; $('btnHistClear').textContent = 'Clear history'; showHistory();
+};
+const r2 = v => Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+function exportData() {
+  const R = S.reading, keep = ['t', 'ok', 'gx', 'gy', 'blink', 'uA', 'uB', 'vA', 'vB', 'yaw', 'pitch', 'dist'];
+  const fr = arr => (arr || []).map(f => keep.map(k => typeof f[k] === 'number' ? r2(f[k]) : f[k] ?? null));
+  return {
+    app: 'ReadTrack', version: 1, date: new Date().toISOString(), simulated: S.demo, passage: { id: S.passage.id, title: S.passage.title, words: R.nWords },
+    viewport: R.vp, calibration: { ...S.cal, validation: S.val }, metrics: S.res.m, tests: S.res.tests, quiz: S.quiz,
+    pages: R.pages.map((p, i) => ({ t0: p.t0, t1: p.t1, charW: p.charW, lines: p.lines, words: p.words.map(w => [w.i, w.text, r2(w.x), r2(w.y), r2(w.w), r2(w.h), w.line]),
+      fixations: S.res.pages[i].fix.map(f => ({ t0: r2(f.t0), dur: r2(f.dur), rawX: r2(f.rx), rawY: r2(f.ry), x: r2(f.x), line: f.line, word: f.word })), saccades: S.res.pages[i].sacc.map(s => s.type) })),
+    frameColumns: keep, readingFrames: fr(R.frames),
+    testFrames: S.tests ? { fixation: fr(S.tests.fix.frames), pursuit: fr(S.tests.pursuit.frames), saccades: fr(S.tests.sacc.frames), jumps: S.tests.sacc.jumps, pursuitParams: { t0: S.tests.pursuit.t0, A: S.tests.pursuit.A, fq: S.tests.pursuit.fq, cx: S.tests.pursuit.cx } } : null
+  };
+}
+$('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(exportData())], { type: 'application/json' });
+  const a = document.createElement('a'), d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `readtrack-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$('btnCopy').onclick = async () => {
+  const m = S.res.m, t = S.res.tests;
+  const txt = [`ReadTrack \u2013 ${S.passage.title}${S.demo ? ' (simulated)' : ''} \u2013 ${new Date().toLocaleString()}`,
+    `Speed ${fmt(m.wpm)} wpm, comprehension ${fmt(m.comp)}%, effective ${fmt(m.eff)} wpm`,
+    `Fixation ${fmt(m.fixDur)} ms, ${fmt(m.fixPer100)} fixations/100 words, forward saccade ${fmt(m.sacLen, 1)} letters, regressions ${fmt(m.regr)}%, lines visited ${fmt(m.lineCov)}%, blinks ${fmt(m.blink, 1)}/min`,
+    t ? `Tests: pursuit gain ${fmt(t.pursuit?.gain, 2)}, saccade gain ${fmt(t.sacc?.gain, 2)}, saccade latency ${fmt(t.sacc?.lat)} ms, fixation spread ${fmt(t.fix?.ratio, 2)}x` : '',
+    `Calibration: ${S.val?.grade}`].filter(Boolean).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyMsg').textContent = 'Summary copied.'; }
+  catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); $('copyMsg').textContent = 'Summary copied.'; } catch { $('copyMsg').textContent = txt; } ta.remove(); }
+};
+
+/* test hook (used only by automated checks) */
+window.__rt = { S, T, computeResults, analysePage, detectFixations, extract, emit };
+}
+</script>
+</body>
+</html>
