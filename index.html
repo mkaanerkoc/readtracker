@@ -202,8 +202,11 @@ details ol,details ul{padding-left:20px}details li{margin:4px 0}
 .rtop{position:absolute;left:0;right:0;top:0;height:calc(40px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 56px 0 18px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
 .rtext{position:absolute;left:0;right:0;top:calc(44px + env(safe-area-inset-top));bottom:calc(80px + env(safe-area-inset-bottom));padding:0 max(18px,env(safe-area-inset-left)) 0 max(18px,env(safe-area-inset-right));overflow:hidden;font:400 var(--fs)/2.05 Inter,system-ui,sans-serif;letter-spacing:.005em}
 .rtext p{margin:0 0 .55em}
-.rbot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:flex-end}
-.rbot .btn{min-width:150px}
+.rbot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rbot .btn{min-width:140px}
+.hl{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer}
+.rtext .w{border-radius:5px;transition:background-color .08s,box-shadow .08s}
+.rtext .w.gz{background:color-mix(in srgb,var(--blue) 24%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 24%,transparent)}
 .overlay{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .overlay[hidden]{display:none}
 .overlay>div{max-width:420px}.overlay h3{font-size:26px;margin-bottom:10px}.overlay .btn{width:100%;margin-top:14px}
@@ -211,7 +214,7 @@ details ol,details ul{padding-left:20px}details li{margin:4px 0}
 <section id="scr-read" class="readscr">
   <div class="rtop"><span id="rTitle"></span><span id="rPage"></span></div>
   <div class="rtext" id="rText"></div>
-  <div class="rbot"><button class="btn primary" id="btnNext">Next page</button></div>
+  <div class="rbot"><label class="hl" for="optHl"><input type="checkbox" class="sw" id="optHl">Highlight word</label><button class="btn primary" id="btnNext">Next page</button></div>
   <div class="overlay" id="rIntro"><div>
     <h3>Ready to read</h3>
     <p>Read the text silently at your normal pace, as you would read for understanding. Questions follow. Keep your head and the phone still.</p>
@@ -495,10 +498,14 @@ $('sizeSeg').addEventListener('click', e => {
 });
 $('optTests').onchange = e => { S.settings.tests = e.target.checked; save('readtrack.settings.v1', S.settings); };
 $('optLive').onchange = e => { S.settings.live = e.target.checked; save('readtrack.settings.v1', S.settings); };
+$('optHl').onchange = e => {
+  S.settings.hl = e.target.checked; save('readtrack.settings.v1', S.settings); hlEnable(e.target.checked);
+  if (S.reading && S.rec) { (S.reading.hlEvents ||= []).push({ t: clock(), on: e.target.checked }); if (e.target.checked) S.reading.hlUsed = true; }
+};
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 Object.assign(S.settings, load('readtrack.settings.v1', {}));
-$('optTests').checked = S.settings.tests; $('optLive').checked = S.settings.live;
+$('optTests').checked = S.settings.tests; $('optLive').checked = S.settings.live; $('optHl').checked = !!S.settings.hl;
 for (const x of $('sizeSeg').children) x.setAttribute('aria-pressed', x.dataset.v === S.settings.size);
 
 function pickPassage() {
@@ -557,11 +564,13 @@ function newSession(demo) {
   S.simTarget = { mode: 'idle' };
   document.documentElement.style.setProperty('--fs', SIZES[S.settings.size] + 'px');
 }
+const FRAMED = (() => { try { return window.self !== window.top; } catch { return true; } })();
 function camError(e) {
   const n = e && e.name, m = e && e.message;
   if (m === 'insecure') return '<b>The camera needs a secure (https://) address.</b> This page was opened from ' + esc(location.protocol) + '. Host the file on an https site (for example GitHub Pages or Netlify) and open that link on your phone.';
   if (m === 'nogum') return '<b>This browser can\u2019t use the camera here.</b> If the page is shown inside another app or a preview, open it directly in Safari or Chrome.';
-  if (n === 'NotAllowedError' || n === 'SecurityError') return '<b>Camera permission was refused.</b> Allow camera access for this site in your browser settings, then tap Back and Start again.';
+  if ((n === 'NotAllowedError' || n === 'SecurityError') && FRAMED) return '<b>This copy is running inside another app\u2019s viewer, which blocks the camera</b> whatever your browser settings say. Open the app from its own https address (for example its GitHub Pages link) directly in Safari or Chrome.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '<b>Camera access was refused.</b> In Safari: tap \u201CaA\u201D in the address bar \u2192 Website Settings \u2192 Camera \u2192 Allow. Also check Settings \u2192 Safari \u2192 Camera. Then reload the page and start again.';
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return '<b>No front camera was found.</b>';
   if (n === 'NotReadableError') return '<b>The camera is busy.</b> Close other apps that use the camera and try again.';
   return '<b>Could not start face tracking.</b> ' + esc(m || String(e)) + '. Check the internet connection: the tracking model (about 4 MB) is downloaded on first use.';
@@ -782,6 +791,50 @@ T.listeners.add(f => {
   $('gazeDot').style.transform = `translate(${clamp(x, 0, innerWidth)}px,${clamp(y, 0, innerHeight)}px)`;
 });
 function setLive(on) { liveDot = on; $('gazeDot').classList.toggle('on', on); }
+
+/* Live word highlight: smoothed gaze -> line (y evidence with hysteresis, a return-sweep
+   prior and a slowly adapting vertical offset) -> nearest word on that line. */
+const HL = { on: false, page: null, spans: new Map(), word: -1 };
+function hlEnable(on) { HL.on = on; if (!on) hlSet(-1); }
+function hlReset(page) {
+  hlSet(-1);
+  Object.assign(HL, { page, spans: new Map([...$('rText').querySelectorAll('.w')].map(s => [+s.dataset.i, s])), word: -1,
+    line: 0, cand: -1, candSince: 0, wCand: -1, wN: 0, yOff: 0, hist: [], lastSweep: -1e9, t0: page.t0,
+    fx: new OneEuro(1.2, 0.006), fy: new OneEuro(0.5, 0.002) });
+}
+function hlSet(i) {
+  if (HL.word === i) return;
+  HL.spans.get(HL.word)?.classList.remove('gz');
+  HL.word = i; HL.spans.get(i)?.classList.add('gz');
+}
+function hlUpdate(f) {
+  const P = HL.page; if (!P || !f.ok || f.gx == null || f.blink > 0.45) return;
+  const L = P.lines, x = HL.fx.f(f.gx, f.t), y = HL.fy.f(f.gy, f.t);
+  let cur = HL.line;
+  const lw = L[cur].x1 - L[cur].x0;
+  // return sweep: a large leftward jump within ~180 ms, landing in the left part of the text
+  HL.hist.push([f.t, f.gx]); while (HL.hist.length && f.t - HL.hist[0][0] > 180) HL.hist.shift();
+  const maxX = Math.max(...HL.hist.map(h => h[1]));
+  const yc = y - HL.yOff;
+  let ny = 0, bd = Infinity; L.forEach((ln, i) => { const d = Math.abs(ln.y - yc); if (d < bd) { bd = d; ny = i; } });
+  const settled = f.t - HL.t0 > 600;
+  if (maxX - f.gx > 0.45 * lw && f.gx < L[cur].x0 + 0.5 * lw && f.t - HL.lastSweep > 350 && cur < L.length - 1 && (ny >= cur || !settled)) {
+    cur++; HL.lastSweep = f.t; HL.cand = -1;
+  } else if (settled && ny !== cur && f.t - HL.lastSweep > 400) {
+    if (HL.cand !== ny) { HL.cand = ny; HL.candSince = f.t; }
+    else if (f.t - HL.candSince > 300 + 200 * Math.abs(ny - cur)) { cur = ny; HL.cand = -1; }
+  } else HL.cand = -1;
+  HL.line = cur;
+  // slow vertical drift correction towards the line we believe is being read
+  if (settled) { const sp = L.length > 1 ? (L[L.length - 1].y - L[0].y) / (L.length - 1) : 40; HL.yOff = clamp(HL.yOff + 0.03 * ((y - L[cur].y) - HL.yOff), -2.5 * sp, 2.5 * sp); }
+  // nearest word on the line, with a two-frame hold so the highlight doesn't flicker
+  let best = null, bw = Infinity;
+  for (const w of P.words) if (w.line === cur) { const d = x < w.x ? w.x - x : x > w.x + w.w ? x - w.x - w.w : 0; if (d < bw) { bw = d; best = w; } }
+  if (!best) return;
+  if (best.i === HL.word) { HL.wCand = -1; return; }
+  if (HL.wCand === best.i) { if (++HL.wN >= 2) hlSet(best.i); } else { HL.wCand = best.i; HL.wN = 1; }
+}
+T.listeners.add(f => { if (HL.on && HL.page && $('scr-read').classList.contains('on')) hlUpdate(f); });
 
 /* =====================================================================
    Setup screen checks
@@ -1060,6 +1113,7 @@ async function runReading() {
   $('rIntro').hidden = true;
   setLive(S.settings.live);
   S.rec = []; S.reading.t0 = clock();
+  hlEnable(!!S.settings.hl); S.reading.hlUsed = !!S.settings.hl; S.reading.hlEvents = [{ t: S.reading.t0, on: !!S.settings.hl }];
   for (let k = 0; k < pages.length; k++) {
     await showPage(k, words);
     await new Promise((res, rej) => {
@@ -1070,7 +1124,7 @@ async function runReading() {
     });
     S.reading.pages[k].t1 = clock();
   }
-  S.reading.t1 = clock(); S.reading.frames = S.rec; S.rec = null; setLive(false);
+  S.reading.t1 = clock(); S.reading.frames = S.rec; S.rec = null; setLive(false); hlSet(-1); HL.page = null;
   S.simTarget = { mode: 'idle' };
 }
 function renderWords(words, a, b) {
@@ -1095,6 +1149,7 @@ async function showPage(k, words) {
   const page = { k, t0: clock(), words: ws, lines: lines.map(L => ({ y: L.y, x0: L.x0, x1: L.x1, h: L.h, n: L.n })), charW, fs: SIZES[S.settings.size] };
   S.reading.pages[k] = page;
   if (S.demo) { page.simPath = simReadPath(page); S.simTarget = { mode: 'read', path: page.simPath, t0: page.t0 }; }
+  hlReset(page);
 }
 
 /* =====================================================================
@@ -1422,7 +1477,8 @@ function renderResults() {
     ['Camera frame rate', `${fmt(m.fps)} per second`],
     ['Gaze noise during reading', `${fmt(noise / (S.reading.pages[0]?.charW || 10), 1)} letters (1\u03C3)`],
     ['Fixations detected', `${m.nFix}`],
-    ['Processing', T.delegate === 'simulation' ? 'Simulated eyes' : `${T.delegate} on this phone`]
+    ['Processing', T.delegate === 'simulation' ? 'Simulated eyes' : `${T.delegate} on this phone`],
+    ['Word highlight while reading', S.reading.hlUsed ? 'On (seeing it can change how you read)' : 'Off']
   ].concat(vpChanged ? [['Warning', 'Screen size changed after calibration']] : []).map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join('');
   drawTrace();
   if (tests?.pursuit) drawPursuit();
@@ -1513,7 +1569,7 @@ const HKEY = 'readtrack.history.v1';
 function saveHistory() {
   const m = S.res.m, h = load(HKEY, []);
   h.unshift({ date: new Date().toISOString(), title: S.passage.title, demo: S.demo, wpm: Math.round(m.wpm), comp: Math.round(m.comp), fixDur: Math.round(m.fixDur), regr: Math.round(m.regr), sacLen: +fmt(m.sacLen, 1), blink: +fmt(m.blink, 1), cal: S.val?.grade,
-    pursuit: S.res.tests?.pursuit ? +fmt(S.res.tests.pursuit.gain, 2) : null, saccLat: S.res.tests?.sacc ? Math.round(S.res.tests.sacc.lat) : null });
+    hl: !!S.reading.hlUsed, pursuit: S.res.tests?.pursuit ? +fmt(S.res.tests.pursuit.gain, 2) : null, saccLat: S.res.tests?.sacc ? Math.round(S.res.tests.sacc.lat) : null });
   save(HKEY, h.slice(0, 60));
 }
 function showHistory() {
@@ -1521,7 +1577,7 @@ function showHistory() {
   show('history');
   const mx = Math.max(300, ...h.map(x => x.wpm || 0));
   $('trend').innerHTML = h.slice(0, 30).reverse().map(x => `<i style="height:${clamp((x.wpm || 0) / mx * 100, 2, 100)}%;${x.demo ? 'opacity:.35' : ''}" title="${x.wpm} wpm"></i>`).join('');
-  $('hList').innerHTML = h.length ? h.map(x => `<div class="hrow"><span>${esc(x.title)}${x.demo ? ' (demo)' : ''}</span><b>${x.wpm} wpm</b><small>${new Date(x.date).toLocaleString()} \u00B7 ${x.comp}% understood \u00B7 fixations ${x.fixDur} ms \u00B7 regressions ${x.regr}% \u00B7 blinks ${x.blink}/min${x.pursuit != null ? ' \u00B7 pursuit ' + x.pursuit : ''}${x.saccLat != null ? ' \u00B7 saccade ' + x.saccLat + ' ms' : ''} \u00B7 calibration ${esc(x.cal || '\u2013')}</small></div>`).join('') : '<p class="fine">No sessions yet.</p>';
+  $('hList').innerHTML = h.length ? h.map(x => `<div class="hrow"><span>${esc(x.title)}${x.demo ? ' (demo)' : ''}</span><b>${x.wpm} wpm</b><small>${new Date(x.date).toLocaleString()} \u00B7 ${x.comp}% understood \u00B7 fixations ${x.fixDur} ms \u00B7 regressions ${x.regr}% \u00B7 blinks ${x.blink}/min${x.pursuit != null ? ' \u00B7 pursuit ' + x.pursuit : ''}${x.saccLat != null ? ' \u00B7 saccade ' + x.saccLat + ' ms' : ''} \u00B7 calibration ${esc(x.cal || '\u2013')}${x.hl ? ' \u00B7 highlight on' : ''}</small></div>`).join('') : '<p class="fine">No sessions yet.</p>';
 }
 $('btnHistBack').onclick = () => show('home');
 $('btnResHist').onclick = () => showHistory();
@@ -1537,7 +1593,7 @@ function exportData() {
   const fr = arr => (arr || []).map(f => keep.map(k => typeof f[k] === 'number' ? r2(f[k]) : f[k] ?? null));
   return {
     app: 'ReadTrack', version: 1, date: new Date().toISOString(), simulated: S.demo, passage: { id: S.passage.id, title: S.passage.title, words: R.nWords },
-    viewport: R.vp, calibration: { ...S.cal, validation: S.val }, metrics: S.res.m, tests: S.res.tests, quiz: S.quiz,
+    viewport: R.vp, wordHighlight: R.hlEvents || [], calibration: { ...S.cal, validation: S.val }, metrics: S.res.m, tests: S.res.tests, quiz: S.quiz,
     pages: R.pages.map((p, i) => ({ t0: p.t0, t1: p.t1, charW: p.charW, lines: p.lines, words: p.words.map(w => [w.i, w.text, r2(w.x), r2(w.y), r2(w.w), r2(w.h), w.line]),
       fixations: S.res.pages[i].fix.map(f => ({ t0: r2(f.t0), dur: r2(f.dur), rawX: r2(f.rx), rawY: r2(f.ry), x: r2(f.x), line: f.line, word: f.word })), saccades: S.res.pages[i].sacc.map(s => s.type) })),
     frameColumns: keep, readingFrames: fr(R.frames),
@@ -1563,7 +1619,7 @@ $('btnCopy').onclick = async () => {
 };
 
 /* test hook (used only by automated checks) */
-window.__rt = { S, T, computeResults, analysePage, detectFixations, extract, emit };
+window.__rt = { S, T, HL, computeResults, analysePage, detectFixations, extract, emit, simTruth, clock };
 }
 </script>
 </body>
